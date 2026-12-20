@@ -1,11 +1,7 @@
-@"
 fastapi
 uvicorn[standard]
 httpx
 pydantic
 python-dotenv
-"@ | Set-Content requirements.txt
-
-git branch -M main
-git add .
-git commit -m "Phase 1: FastAPI backend with NIH RxNorm normalization and OpenFDA labels"
+neo4j
+certifi
