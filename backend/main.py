@@ -1,16 +1,18 @@
 import asyncio
+from typing import Literal
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+from backend.core.explainer import generate_grounded_explanation
 from backend.core.openfda import fetch_fda_label
 from backend.core.rxnorm import detect_duplicate_salts, resolve_medicine
 from backend.core.safety_engine import analyze_prescription
 
 load_dotenv()
 
-app = FastAPI(title="Prescription Safety Graph-RAG API", version="0.3.0")
+app = FastAPI(title="Prescription Safety Graph-RAG API", version="0.4.0")
 
 
 class PrescriptionInput(BaseModel):
@@ -21,6 +23,13 @@ class PrescriptionInput(BaseModel):
     )
 
 
+class ExplainPrescriptionInput(PrescriptionInput):
+    language: Literal["en", "hi", "te", "ta"] = Field(
+        default="en",
+        description="Output language for grounded explanation: en, hi, te, or ta.",
+    )
+
+
 @app.get("/")
 def root():
     return {"message": "Prescription Safety API is running. Visit /docs to test endpoints."}
@@ -28,7 +37,7 @@ def root():
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "phase": "3-graphrag-retrieval"}
+    return {"status": "ok", "phase": "4a-grounded-multilingual-explainer"}
 
 
 @app.post("/api/normalize")
@@ -55,3 +64,13 @@ async def get_fda_label(drug_name: str):
 @app.post("/api/check-interactions")
 async def check_interactions(payload: PrescriptionInput):
     return await analyze_prescription(payload.medicines)
+
+
+@app.post("/api/analyze-and-explain")
+async def analyze_and_explain(payload: ExplainPrescriptionInput):
+    report = await analyze_prescription(payload.medicines)
+    explanation = await generate_grounded_explanation(report, language=payload.language)
+    return {
+        "evidence_report": report,
+        "explanation": explanation,
+    }
