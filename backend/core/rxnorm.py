@@ -1,3 +1,6 @@
+import asyncio
+import json
+import re
 from collections import defaultdict
 import httpx
 
@@ -18,17 +21,32 @@ INDIAN_BRAND_ALIASES = {
     "combiflam": "ibuprofen",
 }
 
+_DOSAGE_SUFFIX_RE = re.compile(r"\s+\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)?$")
+
 
 def clean_name(raw: str) -> str:
     """Normalize casing and extra spaces so '  Dolo   650 ' becomes 'dolo 650'."""
     return " ".join(raw.strip().lower().split())
 
 
+def _resolve_brand_alias(cleaned: str) -> tuple[str, str | None]:
+    """Match an Indian brand alias directly, or after stripping a trailing strength."""
+    if cleaned in INDIAN_BRAND_ALIASES:
+        target = INDIAN_BRAND_ALIASES[cleaned]
+        return target, f"{cleaned} -> {target}"
+
+    base_name = _DOSAGE_SUFFIX_RE.sub("", cleaned).strip()
+    if base_name != cleaned and base_name in INDIAN_BRAND_ALIASES:
+        target = INDIAN_BRAND_ALIASES[base_name]
+        return target, f"{cleaned} -> {base_name} -> {target}"
+
+    return cleaned, None
+
+
 async def resolve_medicine(client: httpx.AsyncClient, raw_name: str) -> dict:
     """Resolve a brand or generic medicine name to its NIH RxNorm active ingredient."""
     cleaned = clean_name(raw_name)
-    lookup_term = INDIAN_BRAND_ALIASES.get(cleaned, cleaned)
-    alias_used = f"{cleaned} -> {lookup_term}" if cleaned in INDIAN_BRAND_ALIASES else None
+    lookup_term, alias_used = _resolve_brand_alias(cleaned)
 
     rxcui = None
     match_method = None
@@ -125,3 +143,13 @@ def detect_duplicate_salts(normalized_drugs: list[dict]) -> list[dict]:
         for ing_id, inputs in buckets.items()
         if len(inputs) > 1
     ]
+
+
+if __name__ == "__main__":
+    async def _demo():
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            samples = ["Ecosprin 75", "Crocin 500", "Dolo 650 mg", "Ecosprin AV 75"]
+            results = await asyncio.gather(*(resolve_medicine(client, s) for s in samples))
+            print(json.dumps(results, indent=2))
+
+    asyncio.run(_demo())
