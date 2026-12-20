@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prescription Safety Graph-RAG</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Prescription Safety Verification</h1>
+        <p class="subtitle">Evidence-grounded Graph-RAG (RxNorm · Neo4j DDInter 2.0 · OpenFDA)</p>
+      </div>
+      <div class="lang-box">
+        <label for="languageSelect">Explanation &amp; Voice Language</label>
+        <select id="languageSelect">
+          <option value="en">English (en)</option>
+          <option value="hi">हिन्दी — Hindi (hi)</option>
+          <option value="te">తెలుగు — Telugu (te)</option>
+          <option value="ta">தமிழ் — Tamil (ta)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- STEP 1: CAPTURE / UPLOAD OR ADD MEDICINES -->
+    <section class="card">
+      <div class="step-header">
+        <span class="step-badge">Step 1</span>
+        <h2>Capture, Upload, or Enter Medicines</h2>
+      </div>
+
+      <div class="input-grid">
+        <!-- Left: Upload or Live Laptop Webcam -->
+        <div class="panel">
+          <h3>Prescription Photo / Medicine Strip</h3>
+          <div id="dropZone" class="drop-zone">
+            <p class="drop-title">Drop an image here, upload a file, or snap with your laptop camera</p>
+            <p class="hint">Supports JPEG, PNG, WEBP up to 10 MB</p>
+            <div class="btn-row">
+              <label class="btn btn-secondary" for="fileInput">Upload Image</label>
+              <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+              <button id="openCameraBtn" type="button" class="btn btn-secondary">Take Photo (Camera)</button>
+            </div>
+          </div>
+
+          <!-- Live Webcam Container -->
+          <div id="cameraPanel" class="camera-panel hidden">
+            <video id="cameraVideo" autoplay playsinline muted></video>
+            <canvas id="captureCanvas" hidden></canvas>
+            <div class="btn-row">
+              <button id="capturePhotoBtn" type="button" class="btn btn-primary">Capture &amp; Extract</button>
+              <button id="closeCameraBtn" type="button" class="btn btn-ghost">Cancel Camera</button>
+            </div>
+          </div>
+
+          <!-- Image Preview & OCR Status -->
+          <div id="previewPanel" class="preview-panel hidden">
+            <img id="previewImage" alt="Prescription preview" />
+            <div class="preview-meta">
+              <span id="ocrStatus" class="status-text"></span>
+              <button id="reExtractBtn" type="button" class="btn btn-small btn-secondary hidden">Re-run OCR</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Manual & Voice Input -->
+        <div class="panel">
+          <h3>Manual Typing &amp; Voice Dictation</h3>
+          <p class="hint">Type one or more medicines (separated by commas) or dictate them aloud.</p>
+          <div class="manual-row">
+            <input
+              id="manualInput"
+              type="text"
+              placeholder="e.g. Ecosprin 75, Warfarin, Dolo 650"
+              autocomplete="off"
+            />
+            <button id="addManualBtn" type="button" class="btn btn-secondary">Add</button>
+          </div>
+          <div class="btn-row">
+            <button id="voiceInputBtn" type="button" class="btn btn-secondary">Dictate Medicines</button>
+            <button id="loadSampleBtn" type="button" class="btn btn-ghost">Load Sample Prescription</button>
+          </div>
+          <p id="voiceStatus" class="status-text"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: HUMAN-IN-THE-LOOP CONFIRMATION CHIPS -->
+    <section class="card">
+      <div class="step-header">
+        <span class="step-badge">Step 2</span>
+        <h2>Review &amp; Confirm Medicines Before Checking</h2>
+      </div>
+      <p class="hint">
+        Click inside any chip to fix typos. Chips highlighted in <strong>amber</strong> came from uncertain OCR or voice input—verify them before running the check.
+      </p>
+
+      <div id="chipsContainer" class="chips-container">
+        <p class="empty-note">No medicines added yet. Upload/capture a prescription, dictate, or type above.</p>
+      </div>
+
+      <div class="action-bar">
+        <button id="clearAllBtn" type="button" class="btn btn-ghost">Clear List</button>
+        <button id="verifyBtn" type="button" class="btn btn-primary" disabled>Verify Safety</button>
+      </div>
+      <p id="verifyStatus" class="status-text"></p>
+    </section>
+
+    <!-- STEP 3: GROUNDED RESULTS DASHBOARD -->
+    <section id="resultsSection" class="results-section hidden">
+      <!-- Risk Banner -->
+      <div id="riskBanner" class="risk-banner">
+        <div class="risk-banner-top">
+          <div>
+            <span id="riskBadge" class="risk-pill">HIGH RISK</span>
+            <h2 id="resultHeadline"></h2>
+          </div>
+          <div class="tts-controls">
+            <button id="readAloudBtn" type="button" class="btn btn-light">Listen / Read Aloud</button>
+            <button id="stopAloudBtn" type="button" class="btn btn-light hidden">Stop Audio</button>
+          </div>
+        </div>
+        <p id="resultSummary" class="risk-summary-text"></p>
+        <p id="ttsHint" class="tts-hint hidden"></p>
+        <div id="summaryMetrics" class="metrics-row"></div>
+      </div>
+
+      <!-- Manual Review Warning (if any drug unresolved / unmatched) -->
+      <div id="manualReviewBanner" class="alert-box alert-amber hidden"></div>
+
+      <!-- Interactions & Duplicate Salts -->
+      <div class="results-grid">
+        <div class="card">
+          <h3>Drug-Drug Interaction Alerts</h3>
+          <div id="interactionCards" class="stack"></div>
+        </div>
+
+        <div class="card">
+          <h3>Duplicate Active Ingredients</h3>
+          <div id="duplicateCards" class="stack"></div>
+        </div>
+      </div>
+
+      <!-- Questions for Doctor -->
+      <div id="questionsCard" class="card hidden">
+        <h3>Questions to Ask Your Doctor or Pharmacist</h3>
+        <ul id="questionsList" class="questions-list"></ul>
+      </div>
+
+      <!-- Expandable Citations: RxNorm, DDInter, OpenFDA -->
+      <div class="card">
+        <h3>Verified Clinical Sources &amp; Audit Trail</h3>
+
+        <details class="citation-details">
+          <summary>NIH RxNorm Normalization &amp; Active Ingredients</summary>
+          <div id="rxnormTableWrap" class="details-body"></div>
+        </details>
+
+        <details class="citation-details">
+          <summary>Neo4j DDInter 2.0 Knowledge Graph Matches</summary>
+          <div id="ddinterTableWrap" class="details-body"></div>
+        </details>
+
+        <details class="citation-details">
+          <summary>OpenFDA Official Drug Label Excerpts</summary>
+          <div id="fdaEvidenceWrap" class="details-body"></div>
+        </details>
+      </div>
+
+      <!-- Medical Disclaimer -->
+      <div id="disclaimerBox" class="disclaimer-box"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

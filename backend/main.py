@@ -1,9 +1,12 @@
 import asyncio
+from pathlib import Path
 from typing import Literal
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.core.explainer import generate_grounded_explanation
@@ -16,12 +19,15 @@ from backend.core.ocr import (
 from backend.core.openfda import fetch_fda_label
 from backend.core.rxnorm import detect_duplicate_salts, resolve_medicine
 from backend.core.safety_engine import analyze_prescription
+from backend.core.tts import synthesize_speech
 
 load_dotenv()
 
-app = FastAPI(title="Prescription Safety Graph-RAG API", version="0.5.0")
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
 
-# Allow local frontend dev servers (React/Vite/Streamlit) to call this API
+app = FastAPI(title="Prescription Safety Graph-RAG API", version="0.7.0")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -30,12 +36,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
 
 class PrescriptionInput(BaseModel):
     medicines: list[str] = Field(
         ...,
         min_length=1,
-        examples=[["Ecosprin 75", "Warfarin", "Dolo 650", "Crocin"]],
+        examples=[["Ecosprin 75", "Warfarin", "Dolo 650", "Crocin 500"]],
     )
 
 
@@ -44,6 +53,11 @@ class ExplainPrescriptionInput(PrescriptionInput):
         default="en",
         description="Output language for grounded explanation: en, hi, te, or ta.",
     )
+
+
+class TTSInput(BaseModel):
+    text: str = Field(..., min_length=1, max_length=3500)
+    language: Literal["en", "hi", "te", "ta"] = Field(default="en")
 
 
 async def _read_validated_image(file: UploadFile) -> tuple[bytes, str]:
@@ -67,14 +81,17 @@ async def _read_validated_image(file: UploadFile) -> tuple[bytes, str]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.get("/")
-def root():
+@app.get("/", include_in_schema=False)
+def serve_frontend():
+    index_file = FRONTEND_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
     return {"message": "Prescription Safety API is running. Visit /docs to test endpoints."}
 
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "phase": "4b-ocr-graphrag-multilingual"}
+    return {"status": "ok", "phase": "5-frontend-camera-voice-multilingual-tts"}
 
 
 @app.post("/api/normalize")
@@ -153,3 +170,20 @@ async def analyze_prescription_image(
         "evidence_report": report,
         "explanation": explanation,
     }
+
+
+@app.post("/api/tts")
+async def text_to_speech(payload: TTSInput):
+    try:
+        audio_bytes, engine = await synthesize_speech(payload.text, payload.language)
+        return Response(
+            content=audio_bytes,
+            media_type="audio/mpeg",
+            headers={"X-TTS-Engine": engine},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail=f"Text-to-speech failed: {exc}"
+        ) from exc
