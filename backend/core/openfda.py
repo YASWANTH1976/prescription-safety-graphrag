@@ -1,5 +1,8 @@
 import os
 import httpx
+from dotenv import load_dotenv
+
+load_dotenv()
 
 OPENFDA_LABEL_URL = "https://api.fda.gov/drug/label.json"
 
@@ -17,6 +20,9 @@ async def fetch_fda_label(client: httpx.AsyncClient, drug_name: str) -> dict:
     api_key = os.getenv("OPENFDA_API_KEY", "").strip()
     term = drug_name.strip().replace('"', "")
 
+    if not term:
+        return {"query": drug_name, "found": False, "source_url": None}
+
     for field in ("openfda.generic_name", "openfda.brand_name"):
         params = {"search": f'{field}:"{term}"', "limit": 1}
         if api_key:
@@ -27,11 +33,12 @@ async def fetch_fda_label(client: httpx.AsyncClient, drug_name: str) -> dict:
             results = res.json().get("results") or []
             if results:
                 rec = results[0]
+                safe_url = str(res.request.url.copy_remove_param("api_key"))
                 return {
                     "query": drug_name,
                     "found": True,
                     "matched_field": field,
-                    "source_url": str(res.request.url),
+                    "source_url": safe_url,
                     "generic_names": rec.get("openfda", {}).get("generic_name", []),
                     "brand_names": rec.get("openfda", {}).get("brand_name", []),
                     "boxed_warning": _first_snippet(rec.get("boxed_warning")),
