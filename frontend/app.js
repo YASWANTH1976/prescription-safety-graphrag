@@ -5,6 +5,538 @@ const LANG_LOCALE = {
   ta: "ta-IN",
 };
 
+const STORAGE_KEYS = {
+  history: "rx_safety_recent_checks_v1",
+  largeText: "rx_safety_large_text_v1",
+};
+
+const UI_TRANSLATIONS = {
+  en: {
+    appTitle: "Prescription Safety Check",
+    appSubtitle: "Check medicine conflicts, duplicate salts, and daily pill timing in your language",
+    langLabel: "Choose Language",
+    largeTextBtn: "A+ Large Text",
+    normalTextBtn: "A- Normal Text",
+    recentTitle: "Recent Checks (Saved on This Device)",
+    clearHistoryBtn: "Clear History",
+    step1Badge: "Step 1",
+    step1Title: "Capture, Upload, or Enter Medicines",
+    photoTitle: "Prescription Photo / Medicine Strip",
+    dropTitle: "Drop an image here, upload a file, or snap with your camera",
+    dropHint: "Supports JPEG, PNG, WEBP up to 10 MB",
+    uploadBtn: "Upload Image",
+    cameraBtn: "Take Photo (Camera)",
+    captureBtn: "Capture & Extract",
+    cancelCameraBtn: "Cancel Camera",
+    reExtractBtn: "Re-run OCR",
+    manualTitle: "Manual Typing & Voice Input",
+    manualHint: "Type medicine names (separated by commas) or speak them aloud.",
+    manualPlaceholder: "e.g. Ecosprin 75, Warfarin, Dolo 650",
+    addBtn: "Add",
+    dictateBtn: "Speak Medicines",
+    stopListeningBtn: "Stop Listening...",
+    sampleBtn: "Load Sample Prescription",
+    step2Badge: "Step 2",
+    step2Title: "Review Medicines & Personal Health Info",
+    step2Hint: "Click any medicine to fix typos or set timing (Morning/Night/SOS). Verify yellow chips before checking.",
+    emptyChips: "No medicines added yet. Upload a photo, speak, or type above.",
+    profileTitle: "Optional: Allergies & Health Conditions",
+    profileHint: "Helps catch personal medicine conflicts",
+    allergiesLabel: "Known Drug Allergies",
+    conditionsLabel: "Health Conditions",
+    allergyAspirin: "Aspirin / NSAID",
+    allergyPenicillin: "Penicillin",
+    allergySulfa: "Sulfa Drugs",
+    allergyParacetamol: "Paracetamol",
+    condPregnancy: "Pregnancy",
+    condUlcer: "Stomach Ulcer / GI Bleed",
+    condKidney: "Kidney Disease",
+    condLiver: "Liver Disease",
+    condAsthma: "Asthma",
+    clearBtn: "Clear List",
+    verifyBtn: "Verify Safety",
+    checkingBtn: "Checking Safety...",
+    readAloudBtn: "Listen / Read Aloud",
+    generatingVoiceBtn: "Generating Voice...",
+    stopAudioBtn: "Stop Audio",
+    patientAlertsTitle: "Personal Allergy & Health Condition Alerts",
+    interactionsTitle: "Drug-Drug Interaction Alerts",
+    duplicatesTitle: "Duplicate Active Ingredients",
+    redFlagTitle: "When to Seek Urgent Medical Help",
+    redFlagSubtitle: "If you notice any of these danger signs while taking these medicines, contact a doctor or emergency care immediately:",
+    scheduleTitle: "Daily Pill Schedule & Food Guidance",
+    scheduleHint: "Simple daily timetable with practical food reminders.",
+    exportIcsBtn: "Save Pill Reminders (.ics)",
+    slotMorning: "Morning",
+    slotAfternoon: "Afternoon",
+    slotNight: "Night",
+    slotAsNeeded: "As Needed (SOS)",
+    slotConfirm: "Confirm Timing with Doctor",
+    freqPlaceholder: "Timing...",
+    freq100: "1-0-0 (Morning)",
+    freq101: "1-0-1 (Morn + Night)",
+    freq111: "1-1-1 (3x / Day)",
+    freq001: "0-0-1 (Night)",
+    freqSOS: "SOS (As Needed)",
+    questionsTitle: "Questions to Ask Your Doctor or Pharmacist",
+    handoffTitle: "Doctor & Pharmacist Handoff Summary",
+    handoffSubtitle: "Standard English clinical format for doctors and pharmacists",
+    copyHandoffBtn: "Copy Summary",
+    whatsappBtn: "Share on WhatsApp",
+    printBtn: "Print / Save PDF",
+    downloadJsonBtn: "Download JSON",
+    copiedMsg: "Handoff summary copied to clipboard.",
+    sourcesTitle: "Clinical Reference Details (For Doctor / Pharmacist)",
+    rxnormSummary: "Active Ingredient Matching (NIH RxNorm)",
+    ddinterSummary: "Interaction Database Matches (DDInter 2.0)",
+    fdaSummary: "Official Drug Label Warnings (OpenFDA)",
+    colInput: "Input Medicine",
+    colIngredient: "Active Ingredient",
+    colMatch: "Match",
+    colDrugA: "Medicine A",
+    colDrugB: "Medicine B",
+    colSeverity: "Severity",
+    unresolvedLabel: "Unresolved",
+    noDdinter: "No DDInter 2.0 interaction records found for this set.",
+    noFda: "No OpenFDA label snippets were needed or matched for this prescription.",
+    fdaBoxed: "Boxed Warning",
+    fdaInteractions: "Drug Interactions",
+    fdaWarnings: "Warnings & Cautions",
+    riskHIGH: "HIGH RISK — IMPORTANT ALERT",
+    riskMODERATE: "MODERATE RISK — REVIEW ADVISED",
+    riskLOW: "LOW RISK — MINOR INTERACTION",
+    riskNONE_DETECTED: "NO INTERACTIONS DETECTED",
+    sevMajor: "MAJOR",
+    sevModerate: "MODERATE",
+    sevMinor: "MINOR",
+    sevHIGH: "HIGH",
+    sevMODERATE: "MODERATE",
+    metricMajor: "Major Conflicts",
+    metricModerate: "Moderate Conflicts",
+    metricDuplicates: "Duplicate Salts",
+    metricProfileAlerts: "Personal Alerts",
+    metricMatched: "Medicines Checked",
+    fallbackHeadline: "Safety check completed for {n} medicine(s).",
+    fallbackSummary: "Verified medicine safety alerts are shown below. (Detailed AI summary is temporarily busy; all clinical safety checks completed normally.)",
+    fallbackInterMajor: "Major conflict between these two medicines. Consult your doctor or pharmacist before taking them together.",
+    fallbackInterModerate: "Moderate conflict detected. Ask your doctor or pharmacist whether monitoring or timing adjustment is needed.",
+    fallbackDup: "Multiple medicines contain the same active ingredient ({ing}), which can cause accidental overdose.",
+    fallbackDisclaimer: "Medical Disclaimer: This tool is for informational support only and does not replace professional medical advice. Never stop prescribed medicines without consulting your doctor or pharmacist.",
+    noInteractions: "No Major or Moderate drug-drug interactions found among matched medicines.",
+    noDuplicates: "No duplicate active ingredients detected.",
+    duplicateBadge: "Duplicate Salt",
+    medicinesLabel: "Medicines",
+    sourceLabel: "Source",
+    manualReviewPrefix: "Pharmacist Verification Recommended:",
+    voiceCheckTag: "Voice - Check",
+    ocrCheckTag: "Review OCR",
+    sampleLoaded: "Loaded 4 sample medicines with daily timing. Click Verify Safety below.",
+    historyLoaded: "Loaded saved prescription from this device. Click Verify Safety below.",
+    verifyingStatus: "Checking medicine interactions, duplicate salts, and personal safety rules...",
+    ocrReadingStatus: "Reading prescription photo...",
+    ocrDoneStatus: "Extracted {n} medicine(s). Please verify before checking.",
+    ocrEmptyStatus: "No medicines detected. Try a clearer photo or type them manually.",
+    ocrBusyStatus: "Photo reading is temporarily busy. Please try again or type the medicines.",
+    cameraReadyStatus: "Hold the prescription steady in good lighting, then click Capture & Extract.",
+    cameraErrorStatus: "Could not open camera. Please allow camera permission or upload an image instead.",
+    voiceUnsupported: "Voice input requires Chrome or Edge browser.",
+    listeningStatus: "Listening... Speak medicine names clearly.",
+  },
+  hi: {
+    appTitle: "दवा सुरक्षा जांच",
+    appSubtitle: "अपनी भाषा में दवाओं के टकराव, समान सॉल्ट और दवा लेने का समय जांचें",
+    langLabel: "भाषा चुनें",
+    largeTextBtn: "A+ बड़े अक्षर",
+    normalTextBtn: "A- सामान्य अक्षर",
+    recentTitle: "पिछली जांच (केवल इस डिवाइस पर सुरक्षित)",
+    clearHistoryBtn: "इतिहास हटाएँ",
+    step1Badge: "चरण 1",
+    step1Title: "दवाइयों की फोटो लें, अपलोड करें या लिखें",
+    photoTitle: "प्रिस्क्रिप्शन फोटो / दवा की पट्टी",
+    dropTitle: "यहाँ फोटो छोड़ें, फ़ाइल अपलोड करें, या कैमरे से फोटो लें",
+    dropHint: "JPEG, PNG, WEBP (10 MB तक)",
+    uploadBtn: "फोटो अपलोड करें",
+    cameraBtn: "फोटो लें (कैमरा)",
+    captureBtn: "फोटो खींचें और पढ़ें",
+    cancelCameraBtn: "कैमरा बंद करें",
+    reExtractBtn: "दोबारा पढ़ें",
+    manualTitle: "टाइप करें या बोलकर दवाइयाँ जोड़ें",
+    manualHint: "दवाइयों के नाम कॉमा से अलग करके लिखें या बोलकर दर्ज करें।",
+    manualPlaceholder: "जैसे: Ecosprin 75, Warfarin, डोलो 650",
+    addBtn: "जोड़ें",
+    dictateBtn: "बोलकर दवाइयाँ जोड़ें",
+    stopListeningBtn: "सुनना बंद करें...",
+    sampleBtn: "नमूना प्रिस्क्रिप्शन लोड करें",
+    step2Badge: "चरण 2",
+    step2Title: "दवाइयाँ और व्यक्तिगत स्वास्थ्य जानकारी जांचें",
+    step2Hint: "नाम या समय बदलने के लिए दवा पर क्लिक करें। पीले चिप्स की पहले जांच करें।",
+    emptyChips: "अभी कोई दवा नहीं जोड़ी गई है। ऊपर से फोटो अपलोड करें, बोलें या टाइप करें।",
+    profileTitle: "वैकल्पिक: एलर्जी और स्वास्थ्य स्थितियाँ",
+    profileHint: "व्यक्तिगत दवा जोखिम पकड़ने में मदद करता है",
+    allergiesLabel: "दवा से एलर्जी",
+    conditionsLabel: "स्वास्थ्य स्थितियाँ",
+    allergyAspirin: "एस्पिरिन / NSAID",
+    allergyPenicillin: "पेनिसिलिन",
+    allergySulfa: "सल्फा दवाइयाँ",
+    allergyParacetamol: "पैरासिटामोल",
+    condPregnancy: "गर्भावस्था",
+    condUlcer: "पेट का अल्सर / रक्तस्राव",
+    condKidney: "किडनी रोग",
+    condLiver: "लिवर रोग",
+    condAsthma: "अस्थमा",
+    clearBtn: "सूची साफ़ करें",
+    verifyBtn: "सुरक्षा जांचें",
+    checkingBtn: "जांच हो रही है...",
+    readAloudBtn: "सुनें / बोलकर पढ़ें",
+    generatingVoiceBtn: "आवाज़ बन रही है...",
+    stopAudioBtn: "ऑडियो रोकें",
+    patientAlertsTitle: "व्यक्तिगत एलर्जी और स्वास्थ्य चेतावनी",
+    interactionsTitle: "दवाइयों के बीच टकराव (चेतावनी)",
+    duplicatesTitle: "समान सक्रिय तत्व (डुप्लिकेट सॉल्ट)",
+    redFlagTitle: "तुरंत डॉक्टर या आपातकालीन मदद कब लें",
+    redFlagSubtitle: "यदि ये दवाइयाँ लेते समय इनमें से कोई भी लक्षण दिखे, तो तुरंत डॉक्टर से संपर्क करें:",
+    scheduleTitle: "दैनिक दवा समय-सारिणी और भोजन सलाह",
+    scheduleHint: "दवा लेने का सरल समय और भोजन संबंधी सलाह।",
+    exportIcsBtn: "कैलेंडर रिमाइंडर सेव करें (.ics)",
+    slotMorning: "सुबह",
+    slotAfternoon: "दोपहर",
+    slotNight: "रात",
+    slotAsNeeded: "ज़रूरत पड़ने पर (SOS)",
+    slotConfirm: "डॉक्टर से समय पूछें",
+    freqPlaceholder: "समय...",
+    freq100: "1-0-0 (सुबह)",
+    freq101: "1-0-1 (सुबह + रात)",
+    freq111: "1-1-1 (दिन में 3 बार)",
+    freq001: "0-0-1 (रात)",
+    freqSOS: "SOS (ज़रूरत पर)",
+    questionsTitle: "अपने डॉक्टर या फार्मासिस्ट से पूछने के लिए सवाल",
+    handoffTitle: "डॉक्टर / फार्मासिस्ट रिपोर्ट सारांश",
+    handoffSubtitle: "डॉक्टर या फार्मासिस्ट को दिखाने के लिए मानक अंग्रेज़ी क्लिनिकल सारांश",
+    copyHandoffBtn: "सारांश कॉपी करें",
+    whatsappBtn: "WhatsApp पर भेजें",
+    printBtn: "प्रिंट / PDF सेव करें",
+    downloadJsonBtn: "JSON डाउनलोड",
+    copiedMsg: "सारांश कॉपी हो गया।",
+    sourcesTitle: "क्लिनिकल संदर्भ विवरण (डॉक्टर / फार्मासिस्ट के लिए)",
+    rxnormSummary: "सक्रिय तत्व मिलान (NIH RxNorm)",
+    ddinterSummary: "टकराव डेटाबेस मिलान (DDInter 2.0)",
+    fdaSummary: "आधिकारिक दवा लेबल चेतावनी (OpenFDA)",
+    colInput: "दर्ज दवा",
+    colIngredient: "सक्रिय तत्व",
+    colMatch: "मिलान",
+    colDrugA: "दवा A",
+    colDrugB: "दवा B",
+    colSeverity: "गंभीरता",
+    unresolvedLabel: "पहचान नहीं हुई",
+    noDdinter: "इस सूची के लिए कोई DDInter 2.0 टकराव रिकॉर्ड नहीं मिला।",
+    noFda: "इस प्रिस्क्रिप्शन के लिए कोई OpenFDA लेबल विवरण नहीं मिला।",
+    fdaBoxed: "बॉक्स्ड चेतावनी",
+    fdaInteractions: "दवा टकराव",
+    fdaWarnings: "सावधानियाँ",
+    riskHIGH: "उच्च जोखिम — महत्वपूर्ण चेतावनी",
+    riskMODERATE: "मध्यम जोखिम — सावधानी आवश्यक",
+    riskLOW: "कम जोखिम — हल्का टकराव",
+    riskNONE_DETECTED: "कोई टकराव नहीं मिला",
+    sevMajor: "गंभीर",
+    sevModerate: "मध्यम",
+    sevMinor: "हल्का",
+    sevHIGH: "उच्च",
+    sevMODERATE: "मध्यम",
+    metricMajor: "गंभीर टकराव",
+    metricModerate: "मध्यम टकराव",
+    metricDuplicates: "डुप्लिकेट सॉल्ट",
+    metricProfileAlerts: "व्यक्तिगत अलर्ट",
+    metricMatched: "जांची गई दवाइयाँ",
+    fallbackHeadline: "{n} दवाइयों की सुरक्षा जांच पूरी हो गई है।",
+    fallbackSummary: "सत्यापित दवा सुरक्षा चेतावनियाँ नीचे दी गई हैं। (विस्तृत AI व्याख्या अभी व्यस्त है, लेकिन सभी सुरक्षा नियम पूरी तरह जांचे गए हैं।)",
+    fallbackInterMajor: "इन दो दवाइयों के बीच गंभीर टकराव पाया गया है। इन्हें साथ लेने से पहले डॉक्टर या फार्मासिस्ट से ज़रूर पूछें।",
+    fallbackInterModerate: "इन दवाइयों के बीच मध्यम टकराव है। डॉक्टर से खुराक या समय के बारे में सलाह लें।",
+    fallbackDup: "एक से अधिक दवाइयों में एक ही सक्रिय तत्व ({ing}) है, जिससे अधिक खुराक का खतरा हो सकता है।",
+    fallbackDisclaimer: "चिकित्सा अस्वीकरण: यह केवल जानकारी के लिए है। अपने डॉक्टर या फार्मासिस्ट से पूछे बिना कोई भी निर्धारित दवा बंद न करें।",
+    noInteractions: "पहचानी गई दवाइयों में कोई गंभीर या मध्यम टकराव नहीं मिला।",
+    noDuplicates: "कोई समान सक्रिय तत्व (डुप्लिकेट सॉल्ट) नहीं मिला।",
+    duplicateBadge: "डुप्लिकेट सॉल्ट",
+    medicinesLabel: "दवाइयाँ",
+    sourceLabel: "स्रोत",
+    manualReviewPrefix: "फार्मासिस्ट से जांच की सलाह:",
+    voiceCheckTag: "आवाज़ - जांचें",
+    ocrCheckTag: "OCR जांचें",
+    sampleLoaded: "4 नमूना दवाइयाँ लोड हो गई हैं। नीचे 'सुरक्षा जांचें' दबाएँ।",
+    historyLoaded: "इस डिवाइस से सुरक्षित सूची लोड हो गई। नीचे 'सुरक्षा जांचें' दबाएँ।",
+    verifyingStatus: "दवाओं के टकराव, समान सॉल्ट और व्यक्तिगत सुरक्षा नियमों की जांच हो रही है...",
+    ocrReadingStatus: "प्रिस्क्रिप्शन फोटो पढ़ी जा रही है...",
+    ocrDoneStatus: "{n} दवाइयाँ पहचानी गईं। कृपया जांच से पहले नाम मिला लें।",
+    ocrEmptyStatus: "फोटो में दवाइयाँ स्पष्ट नहीं दिखीं। साफ़ फोटो लें या नाम टाइप करें।",
+    ocrBusyStatus: "फोटो पढ़ने की सेवा अभी व्यस्त है। कृपया दोबारा प्रयास करें या दवा टाइप करें।",
+    cameraReadyStatus: "अच्छी रोशनी में प्रिस्क्रिप्शन स्थिर रखें, फिर 'फोटो खींचें और पढ़ें' दबाएँ।",
+    cameraErrorStatus: "कैमरा नहीं खुल सका। कृपया अनुमति दें या फोटो अपलोड करें।",
+    voiceUnsupported: "आवाज़ इनपुट के लिए Chrome या Edge ब्राउज़र का उपयोग करें।",
+    listeningStatus: "सुन रहा है... दवाइयों के नाम साफ़ बोलें।",
+  },
+  te: {
+    appTitle: "మందుల భద్రతా తనిఖీ",
+    appSubtitle: "మీ భాషలో మందుల పరస్పర చర్యలు, ఒకే రకమైన సాల్ట్‌లు మరియు రోజువారీ సమయాన్ని తనిఖీ చేయండి",
+    langLabel: "భాషను ఎంచుకోండి",
+    largeTextBtn: "A+ పెద్ద అక్షరాలు",
+    normalTextBtn: "A- సాధారణ అక్షరాలు",
+    recentTitle: "ఇటీవలి తనిఖీలు (ఈ పరికరంలో మాత్రమే భద్రపరచబడ్డాయి)",
+    clearHistoryBtn: "చరిత్ర తొలగించు",
+    step1Badge: "దశ 1",
+    step1Title: "మందులను ఫోటో తీయండి, అప్‌లోడ్ చేయండి లేదా నమోదు చేయండి",
+    photoTitle: "ప్రిస్క్రిప్షన్ ఫోటో / మందుల స్ట్రిప్",
+    dropTitle: "ఇక్కడ ఫోటో వేయండి, ఫైల్ అప్‌లోడ్ చేయండి లేదా కెమెరాతో ఫోటో తీయండి",
+    dropHint: "JPEG, PNG, WEBP (10 MB వరకు)",
+    uploadBtn: "ఫోటో అప్‌లోడ్ చేయండి",
+    cameraBtn: "ఫోటో తీయండి (కెమెరా)",
+    captureBtn: "ఫోటో తీసి చదవండి",
+    cancelCameraBtn: "కెమెరా మూసివేయండి",
+    reExtractBtn: "మళ్లీ చదవండి",
+    manualTitle: "టైప్ చేయండి లేదా మాటతో చెప్పండి",
+    manualHint: "మందుల పేర్లను కామాతో వేరు చేసి టైప్ చేయండి లేదా బిగ్గరగా చెప్పండి.",
+    manualPlaceholder: "ఉదా: Ecosprin 75, Warfarin, డోలో 650",
+    addBtn: "జోడించు",
+    dictateBtn: "మాటతో మందులు చెప్పండి",
+    stopListeningBtn: "వినడం ఆపండి...",
+    sampleBtn: "నమూనా ప్రిస్క్రిప్షన్ లోడ్ చేయండి",
+    step2Badge: "దశ 2",
+    step2Title: "మందులు & మీ ఆరోగ్య వివరాలను నిర్ధారించండి",
+    step2Hint: "పేరు లేదా సమయం మార్చడానికి ఏదైనా మందుపై క్లిక్ చేయండి. పసుపు రంగులో ఉన్నవాటిని ముందుగా సరిచూసుకోండి.",
+    emptyChips: "ఇంకా మందులు జోడించలేదు. పైనుంచి ఫోటో అప్‌లోడ్ చేయండి, చెప్పండి లేదా టైప్ చేయండి.",
+    profileTitle: "ఐచ్ఛికం: అలెర్జీలు & ఆరోగ్య పరిస్థితులు",
+    profileHint: "మీ ఆరోగ్యానికి సరిపడని మందులను గుర్తించడానికి సహాయపడుతుంది",
+    allergiesLabel: "మందుల అలెర్జీలు",
+    conditionsLabel: "ఆరోగ్య పరిస్థితులు",
+    allergyAspirin: "ఆస్పిరిన్ / NSAID",
+    allergyPenicillin: "పెన్సిలిన్",
+    allergySulfa: "సల్ఫా మందులు",
+    allergyParacetamol: "పారాసెటమాల్",
+    condPregnancy: "గర్భధారణ",
+    condUlcer: "కడుపు అల్సర్ / రక్తస్రావం",
+    condKidney: "కిడ్నీ వ్యాధి",
+    condLiver: "కాలేయ వ్యాధి",
+    condAsthma: "ఆస్తమా",
+    clearBtn: "జాబితాను తొలగించు",
+    verifyBtn: "భద్రతను తనిఖీ చేయండి",
+    checkingBtn: "తనిఖీ జరుగుతోంది...",
+    readAloudBtn: "వినండి / చదివి వినిపించు",
+    generatingVoiceBtn: "వాయిస్ సిద్ధమవుతోంది...",
+    stopAudioBtn: "ఆడియో ఆపండి",
+    patientAlertsTitle: "వ్యక్తిగత అలెర్జీ & ఆరోగ్య పరిస్థితి హెచ్చరికలు",
+    interactionsTitle: "మందుల పరస్పర చర్యల హెచ్చరికలు",
+    duplicatesTitle: "ఒకే రకమైన క్రియాశీలక పదార్థాలు",
+    redFlagTitle: "అత్యవసరంగా డాక్టర్‌ను ఎప్పుడు సంప్రదించాలి",
+    redFlagSubtitle: "ఈ మందులు వాడుతున్నప్పుడు కింది ప్రమాద లక్షణాలు కనిపిస్తే వెంటనే డాక్టర్ లేదా ఆసుపత్రిని సంప్రదించండి:",
+    scheduleTitle: "రోజువారీ మందుల సమయం & ఆహార సూచనలు",
+    scheduleHint: "మందులు వేసుకునే సమయం మరియు ఆహార జాగ్రత్తలు.",
+    exportIcsBtn: "క్యాలెండర్ రిమైండర్ సేవ్ (.ics)",
+    slotMorning: "ఉదయం",
+    slotAfternoon: "మధ్యాహ్నం",
+    slotNight: "రాత్రి",
+    slotAsNeeded: "అవసరమైనప్పుడు (SOS)",
+    slotConfirm: "డాక్టర్‌తో సమయం నిర్ధారించండి",
+    freqPlaceholder: "సమయం...",
+    freq100: "1-0-0 (ఉదయం)",
+    freq101: "1-0-1 (ఉదయం + రాత్రి)",
+    freq111: "1-1-1 (రోజుకు 3 సార్లు)",
+    freq001: "0-0-1 (రాత్రి)",
+    freqSOS: "SOS (అవసరమైనప్పుడు)",
+    questionsTitle: "మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌ను అడగవలసిన ప్రశ్నలు",
+    handoffTitle: "డాక్టర్ & ఫార్మసిస్ట్ సారాంశం",
+    handoffSubtitle: "డాక్టర్ లేదా ఫార్మసిస్ట్‌కు చూపించడానికి ఆంగ్ల క్లినికల్ సారాంశం",
+    copyHandoffBtn: "సారాంశం కాపీ చేయండి",
+    whatsappBtn: "WhatsApp లో పంపండి",
+    printBtn: "ప్రింట్ / PDF సేవ్",
+    downloadJsonBtn: "JSON డౌన్‌లోడ్",
+    copiedMsg: "సారాంశం కాపీ చేయబడింది.",
+    sourcesTitle: "క్లినికల్ ఆధారాల వివరాలు (డాక్టర్ / ఫార్మసిస్ట్ కోసం)",
+    rxnormSummary: "క్రియాశీలక పదార్థాల గుర్తింపు (NIH RxNorm)",
+    ddinterSummary: "పరస్పర చర్యల డేటాబేస్ వివరాలు (DDInter 2.0)",
+    fdaSummary: "అధికారిక మందుల హెచ్చరికలు (OpenFDA)",
+    colInput: "నమోదు చేసిన మందు",
+    colIngredient: "క్రియాశీలక పదార్థం",
+    colMatch: "సరిపోలిక",
+    colDrugA: "మందు A",
+    colDrugB: "మందు B",
+    colSeverity: "తీవ్రత",
+    unresolvedLabel: "గుర్తించబడలేదు",
+    noDdinter: "ఈ మందుల జాబితాకు DDInter 2.0 పరస్పర చర్యలు లేవు.",
+    noFda: "ఈ ప్రిస్క్రిప్షన్‌కు OpenFDA లేబుల్ వివరాలు అవసరం లేదు.",
+    fdaBoxed: "ముఖ్యమైన హెచ్చరిక",
+    fdaInteractions: "మందుల పరస్పర చర్యలు",
+    fdaWarnings: "జాగ్రత్తలు",
+    riskHIGH: "అధిక ప్రమాదం — ముఖ్యమైన హెచ్చరిక",
+    riskMODERATE: "మితమైన ప్రమాదం — జాగ్రత్త అవసరం",
+    riskLOW: "తక్కువ ప్రమాదం — స్వల్ప పరస్పర చర్య",
+    riskNONE_DETECTED: "పరస్పర చర్యలు ఏవీ లేవు",
+    sevMajor: "తీవ్రమైనది",
+    sevModerate: "మితమైనది",
+    sevMinor: "స్వల్పం",
+    sevHIGH: "అధికం",
+    sevMODERATE: "మితమైనది",
+    metricMajor: "తీవ్రమైనవి",
+    metricModerate: "మితమైనవి",
+    metricDuplicates: "ఒకే పదార్థాలు",
+    metricProfileAlerts: "వ్యక్తిగత హెచ్చరికలు",
+    metricMatched: "తనిఖీ చేసిన మందులు",
+    fallbackHeadline: "{n} మందుల భద్రతా తనిఖీ పూర్తయింది.",
+    fallbackSummary: "ధృవీకరించబడిన మందుల భద్రతా హెచ్చరికలు కింద ఉన్నాయి. (వివరణాత్మక AI సేవ తాత్కాలికంగా బిజీగా ఉంది; కానీ అన్ని భద్రతా తనిఖీలు సరిగ్గా పూర్తయ్యాయి.)",
+    fallbackInterMajor: "ఈ రెండు మందుల మధ్య తీవ్రమైన పరస్పర చర్య ఉంది. వీటిని కలిపి వాడే ముందు మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌ను తప్పకుండా సంప్రదించండి.",
+    fallbackInterModerate: "ఈ మందుల మధ్య మితమైన పరస్పర చర్య గుర్తించబడింది. మోతాదు లేదా సమయ మార్పు కోసం డాక్టర్‌ను అడగండి.",
+    fallbackDup: "రెండు లేదా అంతకంటే ఎక్కువ మందులలో ఒకే క్రియాశీలక పదార్థం ({ing}) ఉంది. కలిపి వాడితే మోతాదు ఎక్కువయ్యే ప్రమాదం ఉంది.",
+    fallbackDisclaimer: "వైద్య గమనిక: ఇది సమాచారం కోసం మాత్రమే. మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌ను సంప్రదించకుండా సూచించిన మందులను ఆపవద్దు.",
+    noInteractions: "గుర్తించిన మందులలో తీవ్రమైన లేదా మితమైన పరస్పర చర్యలు ఏవీ లేవు.",
+    noDuplicates: "ఒకే రకమైన క్రియాశీలక పదార్థాలు ఏవీ లేవు.",
+    duplicateBadge: "ఒకే పదార్థం",
+    medicinesLabel: "మందులు",
+    sourceLabel: "ఆధారం",
+    manualReviewPrefix: "ఫార్మసిస్ట్ తనిఖీ సూచించబడింది:",
+    voiceCheckTag: "వాయిస్ - సరిచూడండి",
+    ocrCheckTag: "OCR సరిచూడండి",
+    sampleLoaded: "4 నమూనా మందులు లోడ్ అయ్యాయి. కింద 'భద్రతను తనిఖీ చేయండి' నొక్కండి.",
+    historyLoaded: "సేవ్ చేసిన ప్రిస్క్రిప్షన్ లోడ్ అయింది. కింద 'భద్రతను తనిఖీ చేయండి' నొక్కండి.",
+    verifyingStatus: "మందుల పరస్పర చర్యలు, ఒకే పదార్థాలు మరియు వ్యక్తిగత భద్రతా నియమాలను తనిఖీ చేస్తోంది...",
+    ocrReadingStatus: "ప్రిస్క్రిప్షన్ ఫోటోను చదువుతోంది...",
+    ocrDoneStatus: "{n} మందులు గుర్తించబడ్డాయి. దయచేసి తనిఖీకి ముందు సరిచూసుకోండి.",
+    ocrEmptyStatus: "ఫోటోలో మందులు స్పష్టంగా కనిపించలేదు. స్పష్టమైన ఫోటో తీయండి లేదా టైప్ చేయండి.",
+    ocrBusyStatus: "ఫోటో చదివే సేవ తాత్కాలికంగా బిజీగా ఉంది. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.",
+    cameraReadyStatus: "మంచి వెలుతురులో ప్రిస్క్రిప్షన్‌ను స్థిరంగా పట్టుకుని 'ఫోటో తీసి చదవండి' నొక్కండి.",
+    cameraErrorStatus: "కెమెరా తెరవలేకపోయాము. దయచేసి అనుమతి ఇవ్వండి లేదా ఫోటో అప్‌లోడ్ చేయండి.",
+    voiceUnsupported: "వాయిస్ ఇన్‌పుట్ కోసం Chrome లేదా Edge బ్రౌజర్ ఉపయోగించండి.",
+    listeningStatus: "వింటోంది... మందుల పేర్లను స్పష్టంగా చెప్పండి.",
+  },
+  ta: {
+    appTitle: "மருந்து பாதுகாப்பு சரிபார்ப்பு",
+    appSubtitle: "உங்கள் மொழியில் மருந்து எதிர்வினைகள், ஒரே மூலப்பொருள் மற்றும் தினசரி நேரத்தைச் சரிபார்க்கவும்",
+    langLabel: "மொழியைத் தேர்ந்தெடுக்கவும்",
+    largeTextBtn: "A+ பெரிய எழுத்து",
+    normalTextBtn: "A- சாதாரண எழுத்து",
+    recentTitle: "சமீபத்திய சரிபார்ப்புகள் (இந்தச் சாதனத்தில் மட்டும்)",
+    clearHistoryBtn: "வரலாற்றை அழி",
+    step1Badge: "படி 1",
+    step1Title: "மருந்துகளைப் படம் எடுக்கவும், பதிவேற்றவும் அல்லது உள்ளிடவும்",
+    photoTitle: "மருந்துச்சீட்டு புகைப்படம் / மருந்து அட்டை",
+    dropTitle: "படத்தை இங்கே போடவும், பதிவேற்றவும் அல்லது கேமராவில் படம் எடுக்கவும்",
+    dropHint: "JPEG, PNG, WEBP (10 MB வரை)",
+    uploadBtn: "படம் பதிவேற்று",
+    cameraBtn: "படம் எடு (கேமரா)",
+    captureBtn: "படம் எடுத்து படி",
+    cancelCameraBtn: "கேமராவை மூடு",
+    reExtractBtn: "மீண்டும் படி",
+    manualTitle: "தட்டச்சு அல்லது குரல் உள்ளீடு",
+    manualHint: "மருந்துப் பெயர்களை கமாவுடன் தட்டச்சு செய்யவும் அல்லது குரலில் கூறவும்.",
+    manualPlaceholder: "எ.கா: Ecosprin 75, Warfarin, டோலோ 650",
+    addBtn: "சேர்",
+    dictateBtn: "குரலில் மருந்துகளைக் கூறு",
+    stopListeningBtn: "கேட்பதை நிறுத்து...",
+    sampleBtn: "மாதிரி மருந்துச்சீட்டு",
+    step2Badge: "படி 2",
+    step2Title: "மருந்துகள் & தனிப்பட்ட உடல்நல விவரங்கள்",
+    step2Hint: "பெயர் அல்லது நேரத்தை மாற்ற கிளிக் செய்யவும். மஞ்சள் நிறத்தில் உள்ளவற்றைச் சரிபார்க்கவும்.",
+    emptyChips: "இன்னும் மருந்துகள் சேர்க்கப்படவில்லை. மேலே படம் பதிவேற்றவும், கூறவும் அல்லது தட்டச்சு செய்யவும்.",
+    profileTitle: "விருப்பம்: ஒவ்வாமைகள் & உடல்நல நிலைகள்",
+    profileHint: "தனிப்பட்ட மருந்து ஆபத்துகளைக் கண்டறிய உதவும்",
+    allergiesLabel: "மருந்து ஒவ்வாமைகள்",
+    conditionsLabel: "உடல்நல நிலைகள்",
+    allergyAspirin: "ஆஸ்பிரின் / NSAID",
+    allergyPenicillin: "பெனிசிலின்",
+    allergySulfa: "சல்ஃபா மருந்துகள்",
+    allergyParacetamol: "பாராசிட்டமால்",
+    condPregnancy: "கர்ப்பம்",
+    condUlcer: "வயிற்றுப் புண் / இரத்தக்கசிவு",
+    condKidney: "சிறுநீரக நோய்",
+    condLiver: "கல்லீரல் நோய்",
+    condAsthma: "ஆஸ்துமா",
+    clearBtn: "பட்டியலை அழி",
+    verifyBtn: "பாதுகாப்பை சரிபார்",
+    checkingBtn: "சரிபார்க்கிறது...",
+    readAloudBtn: "கேள் / உரக்கப் படி",
+    generatingVoiceBtn: "குரல் உருவாக்கப்படுகிறது...",
+    stopAudioBtn: "ஒலியை நிறுத்து",
+    patientAlertsTitle: "தனிப்பட்ட ஒவ்வாமை & உடல்நல எச்சரிக்கைகள்",
+    interactionsTitle: "மருந்து எதிர்வினை எச்சரிக்கைகள்",
+    duplicatesTitle: "ஒரே மூலப்பொருள் கொண்ட மருந்துகள்",
+    redFlagTitle: "அவசர மருத்துவ உதவி எப்போது தேவை",
+    redFlagSubtitle: "இந்த மருந்துகளை எடுக்கும்போது கீழ்க்கண்ட அறிகுறிகள் தோன்றினால் உடனடியாக மருத்துவரை அணுகவும்:",
+    scheduleTitle: "தினசரி மருந்து அட்டவணை & உணவு வழிகாட்டி",
+    scheduleHint: "எளிய தினசரி மருந்து நேர அட்டவணை.",
+    exportIcsBtn: "நினைவூட்டல் சேமி (.ics)",
+    slotMorning: "காலை",
+    slotAfternoon: "மதியம்",
+    slotNight: "இரவு",
+    slotAsNeeded: "தேவைப்படும்போது (SOS)",
+    slotConfirm: "மருத்துவரிடம் நேரம் கேட்கவும்",
+    freqPlaceholder: "நேரம்...",
+    freq100: "1-0-0 (காலை)",
+    freq101: "1-0-1 (காலை + இரவு)",
+    freq111: "1-1-1 (நாளுக்கு 3 முறை)",
+    freq001: "0-0-1 (இரவு)",
+    freqSOS: "SOS (தேவைப்படும்போது)",
+    questionsTitle: "மருத்துவர் அல்லது மருந்தாளரிடம் கேட்க வேண்டிய கேள்விகள்",
+    handoffTitle: "மருத்துவர் & மருந்தாளர் சுருக்கம்",
+    handoffSubtitle: "மருத்துவர் அல்லது மருந்தாளருக்குப் பகிர ஆங்கில மருத்துவச் சுருக்கம்",
+    copyHandoffBtn: "சுருக்கத்தை நகலெடு",
+    whatsappBtn: "WhatsApp-இல் பகிர்",
+    printBtn: "அச்சிடு / PDF சேமி",
+    downloadJsonBtn: "JSON பதிவிறக்கு",
+    copiedMsg: "சுருக்கம் நகலெடுக்கப்பட்டது.",
+    sourcesTitle: "மருத்துவ ஆதார விவரங்கள் (மருத்துவர் / மருந்தாளருக்கு)",
+    rxnormSummary: "மூலப்பொருள் பொருத்தம் (NIH RxNorm)",
+    ddinterSummary: "எதிர்வினை தரவுத்தளம் (DDInter 2.0)",
+    fdaSummary: "அதிகாரப்பூர்வ மருந்து எச்சரிக்கைகள் (OpenFDA)",
+    colInput: "உள்ளிட்ட மருந்து",
+    colIngredient: "மூலப்பொருள்",
+    colMatch: "பொருத்தம்",
+    colDrugA: "மருந்து A",
+    colDrugB: "மருந்து B",
+    colSeverity: "தீவிரம்",
+    unresolvedLabel: "கண்டறியப்படவில்லை",
+    noDdinter: "இந்தப் பட்டியலுக்கு DDInter 2.0 எதிர்வினை பதிவுகள் இல்லை.",
+    noFda: "இந்த மருந்துச்சீட்டுக்கு OpenFDA விவரங்கள் தேவையில்லை.",
+    fdaBoxed: "முக்கிய எச்சரிக்கை",
+    fdaInteractions: "மருந்து எதிர்வினைகள்",
+    fdaWarnings: "எச்சரிக்கைகள்",
+    riskHIGH: "அதிக ஆபத்து — முக்கிய எச்சரிக்கை",
+    riskMODERATE: "மிதமான ஆபத்து — கவனம் தேவை",
+    riskLOW: "குறைந்த ஆபத்து — சிறிய எதிர்வினை",
+    riskNONE_DETECTED: "எதிர்வினைகள் ஏதுமில்லை",
+    sevMajor: "தீவிரம்",
+    sevModerate: "மிதமானது",
+    sevMinor: "சிறியது",
+    sevHIGH: "அதிகம்",
+    sevMODERATE: "மிதமானது",
+    metricMajor: "தீவிர எதிர்வினை",
+    metricModerate: "மிதமானவை",
+    metricDuplicates: "ஒரே மூலப்பொருள்",
+    metricProfileAlerts: "தனிப்பட்ட எச்சரிக்கை",
+    metricMatched: "சரிபார்க்கப்பட்ட மருந்துகள்",
+    fallbackHeadline: "{n} மருந்துகளுக்கான பாதுகாப்பு சரிபார்ப்பு முடிந்தது.",
+    fallbackSummary: "சரிபார்க்கப்பட்ட பாதுகாப்பு எச்சரிக்கைகள் கீழே உள்ளன. (விரிவான AI சேவை தற்காலிகமாக பிஸியாக உள்ளது; அனைத்து பாதுகாப்பு சரிபார்ப்புகளும் நிறைவடைந்தன.)",
+    fallbackInterMajor: "இந்த இரு மருந்துகளுக்கு இடையே தீவிர எதிர்வினை உள்ளது. சேர்த்து எடுப்பதற்கு முன் மருத்துவரை அணுகவும்.",
+    fallbackInterModerate: "மிதமான எதிர்வினை கண்டறியப்பட்டது. மருத்துவர் அல்லது மருந்தாளரிடம் ஆலோசிக்கவும்.",
+    fallbackDup: "பல மருந்துகளில் ஒரே மூலப்பொருள் ({ing}) உள்ளது; அதிக அளவு ஏற்படும் அபாயம் உள்ளது.",
+    fallbackDisclaimer: "மருத்துவ அறிவிப்பு: இது தகவலுக்காக மட்டுமே. மருத்துவர் ஆலோசனையின்றி மருந்துகளை நிறுத்த வேண்டாம்.",
+    noInteractions: "கண்டறியப்பட்ட மருந்துகளில் தீவிர அல்லது மிதமான எதிர்வினைகள் இல்லை.",
+    noDuplicates: "ஒரே மூலப்பொருள் கொண்ட மருந்துகள் எதுவும் இல்லை.",
+    duplicateBadge: "ஒரே மூலப்பொருள்",
+    medicinesLabel: "மருந்துகள்",
+    sourceLabel: "ஆதாரம்",
+    manualReviewPrefix: "மருந்தாளர் சரிபார்ப்பு பரிந்துரைக்கப்படுகிறது:",
+    voiceCheckTag: "குரல் - சரிபார்",
+    ocrCheckTag: "OCR சரிபார்",
+    sampleLoaded: "4 மாதிரி மருந்துகள் ஏற்றப்பட்டன. கீழே 'பாதுகாப்பை சரிபார்' அழுத்தவும்.",
+    historyLoaded: "சேமிக்கப்பட்ட மருந்துச்சீட்டு ஏற்றப்பட்டது. கீழே 'பாதுகாப்பை சரிபார்' அழுத்தவும்.",
+    verifyingStatus: "மருந்து எதிர்வினைகள், ஒரே மூலப்பொருள் மற்றும் தனிப்பட்ட பாதுகாப்பு விதிகளைச் சரிபார்க்கிறது...",
+    ocrReadingStatus: "மருந்துச்சீட்டு படத்தைப் படிக்கிறது...",
+    ocrDoneStatus: "{n} மருந்துகள் கண்டறியப்பட்டன. சரிபார்க்கும் முன் பெயர்களை உறுதிசெய்யவும்.",
+    ocrEmptyStatus: "படத்தில் மருந்துகள் தெளிவாகத் தெரியவில்லை. தெளிவான படம் எடுக்கவும் அல்லது தட்டச்சு செய்யவும்.",
+    ocrBusyStatus: "படம் படிக்கும் சேவை தற்காலிகமாக பிஸியாக உள்ளது. மீண்டும் முயற்சிக்கவும் அல்லது தட்டச்சு செய்யவும்.",
+    cameraReadyStatus: "நல்ல வெளிச்சத்தில் மருந்துச்சீட்டைப் பிடித்து 'படம் எடுத்து படி' அழுத்தவும்.",
+    cameraErrorStatus: "கேமராவைத் திறக்க முடியவில்லை. அனுமதி அளிக்கவும் அல்லது படத்தைப் பதிவேற்றவும்.",
+    voiceUnsupported: "குரல் உள்ளீட்டிற்கு Chrome அல்லது Edge உலாவியைப் பயன்படுத்தவும்.",
+    listeningStatus: "கேட்கிறது... மருந்துப் பெயர்களைத் தெளிவாகக் கூறுங்கள்.",
+  },
+};
+
 const state = {
   medicines: [],
   nextId: 1,
@@ -13,13 +545,28 @@ const state = {
   cameraStream: null,
   recognition: null,
   isRecording: false,
+  isVerifying: false,
   lastResponse: null,
+  lastLatencyMs: null,
+  voiceStatusKey: null,
+  devMode: false,
+  largeText: false,
   currentAudio: null,
   currentAudioUrl: null,
 };
 
 // DOM references
 const languageSelect = document.getElementById("languageSelect");
+const largeTextBtn = document.getElementById("largeTextBtn");
+const historyBar = document.getElementById("historyBar");
+const historyItems = document.getElementById("historyItems");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+const toggleDevModeBtn = document.getElementById("toggleDevModeBtn");
+const metricsPanel = document.getElementById("metricsPanel");
+const refreshMetricsBtn = document.getElementById("refreshMetricsBtn");
+const metricsBody = document.getElementById("metricsBody");
+
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
 const openCameraBtn = document.getElementById("openCameraBtn");
@@ -47,14 +594,32 @@ const verifyStatus = document.getElementById("verifyStatus");
 const resultsSection = document.getElementById("resultsSection");
 const riskBanner = document.getElementById("riskBanner");
 const riskBadge = document.getElementById("riskBadge");
+const perfBadge = document.getElementById("perfBadge");
 const resultHeadline = document.getElementById("resultHeadline");
 const resultSummary = document.getElementById("resultSummary");
+const devErrorNote = document.getElementById("devErrorNote");
 const summaryMetrics = document.getElementById("summaryMetrics");
 const manualReviewBanner = document.getElementById("manualReviewBanner");
+const patientAlertsCard = document.getElementById("patientAlertsCard");
+const patientAlertsList = document.getElementById("patientAlertsList");
 const interactionCards = document.getElementById("interactionCards");
 const duplicateCards = document.getElementById("duplicateCards");
+const redFlagCard = document.getElementById("redFlagCard");
+const redFlagList = document.getElementById("redFlagList");
+const scheduleCard = document.getElementById("scheduleCard");
+const scheduleGrid = document.getElementById("scheduleGrid");
+const exportIcsBtn = document.getElementById("exportIcsBtn");
 const questionsCard = document.getElementById("questionsCard");
 const questionsList = document.getElementById("questionsList");
+const handoffCard = document.getElementById("handoffCard");
+const handoffMeta = document.getElementById("handoffMeta");
+const hashBadge = document.getElementById("hashBadge");
+const handoffPreview = document.getElementById("handoffPreview");
+const copyHandoffBtn = document.getElementById("copyHandoffBtn");
+const whatsappShareLink = document.getElementById("whatsappShareLink");
+const printReportBtn = document.getElementById("printReportBtn");
+const downloadJsonBtn = document.getElementById("downloadJsonBtn");
+const handoffStatus = document.getElementById("handoffStatus");
 const rxnormTableWrap = document.getElementById("rxnormTableWrap");
 const ddinterTableWrap = document.getElementById("ddinterTableWrap");
 const fdaEvidenceWrap = document.getElementById("fdaEvidenceWrap");
@@ -63,6 +628,27 @@ const disclaimerBox = document.getElementById("disclaimerBox");
 const readAloudBtn = document.getElementById("readAloudBtn");
 const stopAloudBtn = document.getElementById("stopAloudBtn");
 const ttsHint = document.getElementById("ttsHint");
+
+function t(key) {
+  const lang = languageSelect.value || "en";
+  return (UI_TRANSLATIONS[lang] && UI_TRANSLATIONS[lang][key]) || UI_TRANSLATIONS.en[key] || key;
+}
+
+function localizedSeverity(sev) {
+  const key = `sev${sev}`;
+  return (UI_TRANSLATIONS[languageSelect.value]?.[key]) || sev;
+}
+
+function getFreqOptions() {
+  return [
+    { value: "", label: t("freqPlaceholder") },
+    { value: "1-0-0", label: t("freq100") },
+    { value: "1-0-1", label: t("freq101") },
+    { value: "1-1-1", label: t("freq111") },
+    { value: "0-0-1", label: t("freq001") },
+    { value: "SOS", label: t("freqSOS") },
+  ];
+}
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -77,6 +663,189 @@ function setStatus(el, message, isError = false) {
   el.textContent = message;
   el.classList.toggle("status-error", isError);
 }
+
+// ---------------- ELDER-FRIENDLY LARGE TEXT MODE ----------------
+
+function applyLargeTextMode() {
+  document.documentElement.classList.toggle("large-text", state.largeText);
+  largeTextBtn.classList.toggle("active", state.largeText);
+  largeTextBtn.setAttribute("aria-pressed", String(state.largeText));
+  largeTextBtn.textContent = state.largeText ? t("normalTextBtn") : t("largeTextBtn");
+}
+
+largeTextBtn.addEventListener("click", () => {
+  state.largeText = !state.largeText;
+  try {
+    localStorage.setItem(STORAGE_KEYS.largeText, state.largeText ? "1" : "0");
+  } catch (_) {}
+  applyLargeTextMode();
+});
+
+// ---------------- PRIVATE DEVICE HISTORY ----------------
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.history);
+    return raw ? JSON.parse(raw) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveToHistory(entry) {
+  try {
+    const existing = loadHistory();
+    const signature = entry.medicines.map((m) => m.name.toLowerCase()).sort().join("|");
+    const filtered = existing.filter(
+      (item) => item.medicines.map((m) => m.name.toLowerCase()).sort().join("|") !== signature
+    );
+    const updated = [entry, ...filtered].slice(0, 5);
+    localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(updated));
+    renderHistoryBar();
+  } catch (_) {}
+}
+
+function renderHistoryBar() {
+  const items = loadHistory();
+  if (!items.length) {
+    historyBar.classList.add("hidden");
+    return;
+  }
+  historyBar.classList.remove("hidden");
+  historyItems.innerHTML = "";
+  items.forEach((entry) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "history-pill";
+    const names = entry.medicines.map((m) => m.name).slice(0, 3).join(", ");
+    const suffix = entry.medicines.length > 3 ? ` +${entry.medicines.length - 3}` : "";
+    btn.textContent = `${names}${suffix}`;
+    btn.addEventListener("click", () => {
+      state.medicines = [];
+      entry.medicines.forEach((m) => addMedicineItem({ ...m, source: "manual" }));
+      document.querySelectorAll('input[name="allergy"]').forEach((cb) => {
+        cb.checked = (entry.allergies || []).includes(cb.value);
+      });
+      document.querySelectorAll('input[name="condition"]').forEach((cb) => {
+        cb.checked = (entry.conditions || []).includes(cb.value);
+      });
+      state.voiceStatusKey = "historyLoaded";
+      setStatus(voiceStatus, t("historyLoaded"));
+    });
+    historyItems.appendChild(btn);
+  });
+}
+
+clearHistoryBtn.addEventListener("click", () => {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.history);
+  } catch (_) {}
+  renderHistoryBar();
+});
+
+// ---------------- LANGUAGE & DEV MODE ----------------
+
+function applyDevModeVisibility() {
+  metricsPanel.classList.toggle("hidden", !state.devMode);
+  if (!state.devMode) {
+    perfBadge.classList.add("hidden");
+    devErrorNote.classList.add("hidden");
+  } else if (state.lastResponse) {
+    renderDashboard(state.lastResponse, state.lastLatencyMs);
+  }
+}
+
+function applyUiLanguage() {
+  const lang = languageSelect.value || "en";
+  document.documentElement.lang = lang;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (key) el.textContent = t(key);
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (key) el.placeholder = t(key);
+  });
+
+  applyLargeTextMode();
+
+  if (state.isRecording) {
+    voiceInputBtn.textContent = t("stopListeningBtn");
+  }
+  if (state.voiceStatusKey) {
+    setStatus(voiceStatus, t(state.voiceStatusKey));
+  }
+
+  renderChips();
+  if (state.lastResponse) {
+    renderDashboard(state.lastResponse, state.lastLatencyMs);
+  }
+}
+
+// Auto-refresh results in the newly selected language (fast via backend evidence_cache)
+languageSelect.addEventListener("change", () => {
+  stopSpeaking();
+  applyUiLanguage();
+  if (
+    state.lastResponse &&
+    state.medicines.some((m) => m.name.trim()) &&
+    state.lastResponse.language !== languageSelect.value &&
+    !state.isVerifying
+  ) {
+    runSafetyCheck({ scrollToResults: false });
+  }
+});
+
+// ---------------- DEVELOPER / EXAMINER TELEMETRY ----------------
+
+async function loadMetrics() {
+  metricsBody.innerHTML = '<p class="empty-note">Loading live server metrics...</p>';
+  try {
+    const res = await fetch("/api/metrics");
+    const m = await res.json();
+    const cacheRows = (m.caches || [])
+      .map(
+        (c) => `
+      <tr>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td>${c.entries} / ${c.maxsize}</td>
+        <td>${c.hits}</td>
+        <td>${c.misses}</td>
+        <td>${c.hit_rate_pct}%</td>
+      </tr>`
+      )
+      .join("");
+
+    metricsBody.innerHTML = `
+      <div class="telemetry-grid">
+        <div class="telemetry-box"><div class="telemetry-label">Total Requests</div><div class="telemetry-val">${m.total_requests}</div></div>
+        <div class="telemetry-box"><div class="telemetry-label">Avg Latency</div><div class="telemetry-val">${m.avg_latency_ms} ms</div></div>
+        <div class="telemetry-box"><div class="telemetry-label">P95 Latency</div><div class="telemetry-val">${m.p95_latency_ms} ms</div></div>
+        <div class="telemetry-box"><div class="telemetry-label">Rate Limited (429)</div><div class="telemetry-val">${m.rate_limited_requests}</div></div>
+        <div class="telemetry-box"><div class="telemetry-label">Server Errors (5xx)</div><div class="telemetry-val">${m.error_requests}</div></div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Cache Pool</th><th>Entries</th><th>Hits</th><th>Misses</th><th>Hit Rate</th></tr>
+        </thead>
+        <tbody>${cacheRows}</tbody>
+      </table>`;
+  } catch (err) {
+    metricsBody.innerHTML = `<p class="status-text status-error">Failed to fetch metrics: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+toggleDevModeBtn.addEventListener("click", () => {
+  state.devMode = !state.devMode;
+  applyDevModeVisibility();
+  if (state.devMode) {
+    loadMetrics();
+    metricsPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+});
+refreshMetricsBtn.addEventListener("click", loadMetrics);
 
 // ---------------- MEDICINE CHIPS (HUMAN-IN-THE-LOOP) ----------------
 
@@ -104,14 +873,15 @@ function addFromCommaText(rawText, { needsConfirmation = false, source = "manual
 
 function renderChips() {
   if (!state.medicines.length) {
-    chipsContainer.innerHTML =
-      '<p class="empty-note">No medicines added yet. Upload/capture a prescription, dictate, or type above.</p>';
+    chipsContainer.innerHTML = `<p class="empty-note">${escapeHtml(t("emptyChips"))}</p>`;
     verifyBtn.disabled = true;
     return;
   }
 
-  verifyBtn.disabled = false;
+  verifyBtn.disabled = state.isVerifying;
   chipsContainer.innerHTML = "";
+  const freqOptions = getFreqOptions();
+  const knownVals = new Set(freqOptions.map((o) => o.value));
 
   state.medicines.forEach((item) => {
     const chip = document.createElement("div");
@@ -121,30 +891,47 @@ function renderChips() {
     input.type = "text";
     input.className = "chip-input";
     input.value = item.name;
-    input.title = "Edit medicine name";
     input.addEventListener("input", (e) => {
       item.name = e.target.value;
     });
     chip.appendChild(input);
 
-    const metaParts = [item.dosage, item.frequency].filter(Boolean);
-    if (metaParts.length) {
+    if (item.dosage) {
       const meta = document.createElement("span");
       meta.className = "chip-meta";
-      meta.textContent = metaParts.join(" · ");
+      meta.textContent = item.dosage;
       chip.appendChild(meta);
     }
+
+    const freqSelect = document.createElement("select");
+    freqSelect.className = "chip-freq";
+    freqOptions.forEach((opt) => {
+      const option = document.createElement("option");
+      option.value = opt.value;
+      option.textContent = opt.label;
+      freqSelect.appendChild(option);
+    });
+    if (item.frequency && !knownVals.has(item.frequency)) {
+      const customOpt = document.createElement("option");
+      customOpt.value = item.frequency;
+      customOpt.textContent = item.frequency;
+      freqSelect.appendChild(customOpt);
+    }
+    freqSelect.value = item.frequency || "";
+    freqSelect.addEventListener("change", (e) => {
+      item.frequency = e.target.value;
+    });
+    chip.appendChild(freqSelect);
 
     if (item.needsConfirmation) {
       const tag = document.createElement("span");
       tag.className = "chip-tag";
-      tag.textContent = item.source === "voice" ? "Voice - Check" : "Review OCR";
+      tag.textContent = item.source === "voice" ? t("voiceCheckTag") : t("ocrCheckTag");
       chip.appendChild(tag);
 
       const confirmBtn = document.createElement("button");
       confirmBtn.type = "button";
       confirmBtn.className = "chip-btn";
-      confirmBtn.title = "Mark as verified";
       confirmBtn.textContent = "✓";
       confirmBtn.addEventListener("click", () => {
         item.needsConfirmation = false;
@@ -156,7 +943,6 @@ function renderChips() {
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "chip-btn";
-    removeBtn.title = "Remove medicine";
     removeBtn.textContent = "×";
     removeBtn.addEventListener("click", () => {
       state.medicines = state.medicines.filter((m) => m.id !== item.id);
@@ -166,6 +952,12 @@ function renderChips() {
 
     chipsContainer.appendChild(chip);
   });
+}
+
+function getSelectedProfileValues(inputName) {
+  return Array.from(document.querySelectorAll(`input[name="${inputName}"]:checked`)).map(
+    (el) => el.value
+  );
 }
 
 // ---------------- FILE UPLOAD & LAPTOP WEBCAM OCR ----------------
@@ -183,7 +975,7 @@ async function handleImageSelected(blob, filename) {
 }
 
 async function runOcrExtraction(blob, filename) {
-  setStatus(ocrStatus, "Reading prescription image with Gemini Vision OCR...");
+  setStatus(ocrStatus, t("ocrReadingStatus"));
   reExtractBtn.disabled = true;
 
   const formData = new FormData();
@@ -197,19 +989,15 @@ async function runOcrExtraction(blob, filename) {
     const data = await res.json();
 
     if (!res.ok) {
-      throw new Error(data.detail || "Image upload failed.");
+      throw new Error(data.detail || t("ocrBusyStatus"));
     }
     if (!data.available) {
-      throw new Error(data.error || "OCR service unavailable.");
+      throw new Error(t("ocrBusyStatus"));
     }
 
     const extracted = data.extracted_medicines || [];
     if (!extracted.length) {
-      setStatus(
-        ocrStatus,
-        `No medicines detected (${data.image_quality_note || "try a clearer photo or type manually"}).`,
-        true
-      );
+      setStatus(ocrStatus, t("ocrEmptyStatus"), true);
       return;
     }
 
@@ -223,16 +1011,9 @@ async function runOcrExtraction(blob, filename) {
       });
     });
 
-    const reviewCount = extracted.filter(
-      (m) => m.needs_user_confirmation || m.confidence !== "high"
-    ).length;
-    const note = data.image_quality_note ? ` · ${data.image_quality_note}` : "";
-    const reviewMsg = reviewCount
-      ? ` (${reviewCount} marked amber for review)`
-      : " (all high confidence)";
-    setStatus(ocrStatus, `Extracted ${extracted.length} medicine(s)${reviewMsg}${note}`);
+    setStatus(ocrStatus, t("ocrDoneStatus").replace("{n}", extracted.length));
   } catch (err) {
-    setStatus(ocrStatus, `OCR error: ${err.message}`, true);
+    setStatus(ocrStatus, err.message, true);
   } finally {
     reExtractBtn.disabled = false;
   }
@@ -249,7 +1030,7 @@ function stopCamera() {
 
 openCameraBtn.addEventListener("click", async () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setStatus(ocrStatus, "Webcam capture is not supported in this browser.", true);
+    setStatus(ocrStatus, t("cameraErrorStatus"), true);
     previewPanel.classList.remove("hidden");
     return;
   }
@@ -263,14 +1044,10 @@ openCameraBtn.addEventListener("click", async () => {
     state.cameraStream = stream;
     cameraVideo.srcObject = stream;
     cameraPanel.classList.remove("hidden");
-    setStatus(ocrStatus, "Hold the prescription steady in good lighting, then click Capture & Extract.");
-  } catch (err) {
+    setStatus(ocrStatus, t("cameraReadyStatus"));
+  } catch (_) {
     previewPanel.classList.remove("hidden");
-    setStatus(
-      ocrStatus,
-      `Could not open camera (${err.message}). Check browser camera permission or upload an image file instead.`,
-      true
-    );
+    setStatus(ocrStatus, t("cameraErrorStatus"), true);
   }
 });
 
@@ -346,28 +1123,37 @@ manualInput.addEventListener("keydown", (e) => {
 
 loadSampleBtn.addEventListener("click", () => {
   state.medicines = [];
-  ["Ecosprin 75", "Warfarin", "Dolo 650", "Crocin 500"].forEach((name) =>
-    addMedicineItem({ name, source: "manual" })
-  );
-  setStatus(voiceStatus, "Loaded sample prescription (4 medicines). Click Verify Safety below.");
+  const sample = [
+    { name: "Ecosprin 75", dosage: "75 mg", frequency: "1-0-0" },
+    { name: "Warfarin", dosage: "5 mg", frequency: "0-0-1" },
+    { name: "Dolo 650", dosage: "650 mg", frequency: "SOS" },
+    { name: "Crocin 500", dosage: "500 mg", frequency: "1-0-1" },
+  ];
+  sample.forEach((m) => addMedicineItem({ ...m, source: "manual" }));
+  state.voiceStatusKey = "sampleLoaded";
+  setStatus(voiceStatus, t("sampleLoaded"));
 });
 
 clearAllBtn.addEventListener("click", () => {
   stopSpeaking();
   state.medicines = [];
+  state.lastResponse = null;
+  state.lastLatencyMs = null;
+  state.voiceStatusKey = null;
+  document.querySelectorAll('input[name="allergy"], input[name="condition"]').forEach((cb) => {
+    cb.checked = false;
+  });
   renderChips();
   resultsSection.classList.add("hidden");
+  setStatus(voiceStatus, "");
   setStatus(verifyStatus, "");
 });
 
 voiceInputBtn.addEventListener("click", () => {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    setStatus(
-      voiceStatus,
-      "Voice input requires Chrome or Edge (Web Speech API not supported in this browser).",
-      true
-    );
+    state.voiceStatusKey = null;
+    setStatus(voiceStatus, t("voiceUnsupported"), true);
     return;
   }
 
@@ -383,105 +1169,148 @@ voiceInputBtn.addEventListener("click", () => {
 
   state.recognition = recognition;
   state.isRecording = true;
-  voiceInputBtn.textContent = "Stop Listening...";
+  state.voiceStatusKey = null;
+  voiceInputBtn.textContent = t("stopListeningBtn");
   voiceInputBtn.classList.add("btn-recording");
-  setStatus(voiceStatus, `Listening (${recognition.lang})... Speak medicine names clearly.`);
+  setStatus(voiceStatus, `${t("listeningStatus")} (${recognition.lang})`);
 
   recognition.onresult = (event) => {
     const transcript = event.results[0][0].transcript;
-    setStatus(voiceStatus, `Heard: "${transcript}" — added in amber for quick verification.`);
+    setStatus(voiceStatus, `"${transcript}"`);
     addFromCommaText(transcript, { needsConfirmation: true, source: "voice" });
   };
 
   recognition.onerror = (event) => {
-    setStatus(voiceStatus, `Voice recognition error: ${event.error}`, true);
+    setStatus(voiceStatus, `(${event.error})`, true);
   };
 
   recognition.onend = () => {
     state.isRecording = false;
-    voiceInputBtn.textContent = "Dictate Medicines";
+    voiceInputBtn.textContent = t("dictateBtn");
     voiceInputBtn.classList.remove("btn-recording");
   };
 
   recognition.start();
 });
 
-// ---------------- VERIFY SAFETY (GRAPH-RAG + MULTILINGUAL EXPLAINER) ----------------
+// ---------------- VERIFY SAFETY ----------------
 
-verifyBtn.addEventListener("click", async () => {
-  const meds = state.medicines.map((m) => m.name.trim()).filter(Boolean);
-  if (!meds.length) return;
+async function runSafetyCheck({ scrollToResults = true } = {}) {
+  const validItems = state.medicines.filter((m) => m.name.trim());
+  if (!validItems.length || state.isVerifying) return;
 
   stopSpeaking();
+  state.isVerifying = true;
   verifyBtn.disabled = true;
-  verifyBtn.textContent = "Checking Graph-RAG...";
-  setStatus(
-    verifyStatus,
-    "Querying NIH RxNorm, Neo4j DDInter 2.0, OpenFDA labels, and generating grounded explanation..."
-  );
+  verifyBtn.textContent = t("checkingBtn");
+  setStatus(verifyStatus, t("verifyingStatus"));
+
+  const allergies = getSelectedProfileValues("allergy");
+  const conditions = getSelectedProfileValues("condition");
+  const schedules = validItems.map((m) => ({
+    name: m.name.trim(),
+    dosage: m.dosage || "",
+    frequency: m.frequency || "",
+  }));
+
+  const payload = {
+    medicines: validItems.map((m) => m.name.trim()),
+    language: languageSelect.value,
+    allergies,
+    conditions,
+    medicine_schedules: schedules,
+  };
 
   try {
     const res = await fetch("/api/analyze-and-explain", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        medicines: meds,
-        language: languageSelect.value,
-      }),
+      body: JSON.stringify(payload),
     });
+    const latencyMs = res.headers.get("X-Process-Time-Ms");
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.detail || "Safety analysis failed.");
+      throw new Error(data.detail || "Safety check failed.");
     }
 
     state.lastResponse = data;
-    renderDashboard(data);
+    state.lastLatencyMs = latencyMs;
+    saveToHistory({ medicines: schedules, allergies, conditions });
+    renderDashboard(data, latencyMs);
     setStatus(verifyStatus, "");
-    resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (state.devMode) {
+      loadMetrics();
+    }
+    if (scrollToResults) {
+      resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   } catch (err) {
-    setStatus(verifyStatus, `Verification error: ${err.message}`, true);
+    setStatus(verifyStatus, err.message, true);
   } finally {
+    state.isVerifying = false;
     verifyBtn.disabled = !state.medicines.length;
-    verifyBtn.textContent = "Verify Safety";
+    verifyBtn.textContent = t("verifyBtn");
   }
-});
+}
+
+verifyBtn.addEventListener("click", () => runSafetyCheck({ scrollToResults: true }));
 
 // ---------------- RENDER GROUNDED RESULTS DASHBOARD ----------------
 
-function renderDashboard(data) {
+function renderDashboard(data, latencyMs) {
   const report = data.evidence_report;
   const exp = data.explanation || {};
+  const patientAlerts = data.patient_alerts || report.patient_alerts || [];
+  const redFlags = data.red_flag_warnings || [];
+  const dailySchedule = data.daily_schedule || null;
+  const handoff = data.handoff_receipt || null;
   const risk = report.overall_risk || "NONE_DETECTED";
 
   resultsSection.classList.remove("hidden");
   ttsHint.classList.add("hidden");
   riskBanner.className = `risk-banner risk-${risk}`;
+  riskBadge.textContent = t(`risk${risk}`);
 
-  const riskLabelMap = {
-    HIGH: "HIGH RISK — MAJOR INTERACTION",
-    MODERATE: "MODERATE RISK — REVIEW ADVISED",
-    LOW: "LOW RISK — MINOR INTERACTION",
-    NONE_DETECTED: "NO INTERACTIONS DETECTED",
-  };
-  riskBadge.textContent = riskLabelMap[risk] || risk;
+  if (state.devMode && latencyMs) {
+    const cacheTag = data.cache_hit
+      ? "Full Cache Hit"
+      : data.evidence_cache_hit
+      ? "Graph Cache Hit"
+      : "Live Graph-RAG";
+    perfBadge.textContent = `${cacheTag} · ${latencyMs} ms`;
+    perfBadge.classList.remove("hidden");
+  } else {
+    perfBadge.classList.add("hidden");
+  }
 
   resultHeadline.textContent =
     exp.available && exp.headline
       ? exp.headline
-      : `Safety check completed for ${report.summary.total_inputs} medicine(s).`;
+      : t("fallbackHeadline").replace("{n}", report.summary.total_inputs);
 
   resultSummary.textContent =
-    exp.available && exp.risk_summary
-      ? exp.risk_summary
-      : "Showing deterministic evidence from NIH RxNorm, Neo4j DDInter 2.0, and OpenFDA." +
-        (exp.error ? ` (AI explainer note: ${exp.error})` : "");
+    exp.available && exp.risk_summary ? exp.risk_summary : t("fallbackSummary");
+
+  const debugErr = exp.debug_error || exp.error;
+  if (state.devMode && !exp.available && debugErr) {
+    devErrorNote.textContent = `[Developer Debug] LLM Explainer Fallback: ${debugErr}`;
+    devErrorNote.classList.remove("hidden");
+  } else {
+    devErrorNote.classList.add("hidden");
+  }
 
   const s = report.summary;
+  const matchedCount =
+    typeof s.matched_medicines === "number"
+      ? s.matched_medicines
+      : (report.normalized_drugs || []).filter((d) => d.found).length;
+
   summaryMetrics.innerHTML = [
-    `<span class="metric-pill">Major: ${s.major_interactions}</span>`,
-    `<span class="metric-pill">Moderate: ${s.moderate_interactions}</span>`,
-    `<span class="metric-pill">Duplicate Salts: ${s.duplicate_ingredient_alerts}</span>`,
-    `<span class="metric-pill">Resolved Ingredients: ${s.resolved_ingredients}/${s.total_inputs}</span>`,
+    `<span class="metric-pill">${escapeHtml(t("metricMajor"))}: ${s.major_interactions}</span>`,
+    `<span class="metric-pill">${escapeHtml(t("metricModerate"))}: ${s.moderate_interactions}</span>`,
+    `<span class="metric-pill">${escapeHtml(t("metricDuplicates"))}: ${s.duplicate_ingredient_alerts}</span>`,
+    `<span class="metric-pill">${escapeHtml(t("metricProfileAlerts"))}: ${patientAlerts.length}</span>`,
+    `<span class="metric-pill">${escapeHtml(t("metricMatched"))}: ${matchedCount}/${s.total_inputs}</span>`,
   ].join("");
 
   // Manual review banner
@@ -490,23 +1319,42 @@ function renderDashboard(data) {
     reviewReasons.push(exp.manual_review_note);
   }
   if (report.unresolved_medicines?.length) {
-    reviewReasons.push(`Unresolved by RxNorm: ${report.unresolved_medicines.join(", ")}`);
+    reviewReasons.push(report.unresolved_medicines.join(", "));
   }
   if (report.graph_unmatched_drugs?.length) {
-    reviewReasons.push(`Not found in DDInter 2.0 graph: ${report.graph_unmatched_drugs.join(", ")}`);
+    reviewReasons.push(report.graph_unmatched_drugs.join(", "));
   }
 
   if (report.requires_manual_review || reviewReasons.length) {
     manualReviewBanner.classList.remove("hidden");
-    manualReviewBanner.innerHTML = `<strong>Manual Pharmacist Review Recommended:</strong> ${escapeHtml(
-      reviewReasons.join(" | ") ||
-        "One or more medicines used an approximate match and should be confirmed."
+    manualReviewBanner.innerHTML = `<strong>${escapeHtml(t("manualReviewPrefix"))}</strong> ${escapeHtml(
+      reviewReasons.join(" | ")
     )}`;
   } else {
     manualReviewBanner.classList.add("hidden");
   }
 
-  // Interaction cards (prefer grounded LLM alerts, fall back to deterministic graph edges)
+  // Personal Allergy / Condition Alerts
+  if (patientAlerts.length) {
+    patientAlertsCard.classList.remove("hidden");
+    patientAlertsList.innerHTML = patientAlerts
+      .map(
+        (a) => `
+      <div class="finding-card sev-${escapeHtml(a.severity)}">
+        <div class="finding-head">
+          <strong>${escapeHtml(a.title)} — ${escapeHtml(a.medicine)} (${escapeHtml(a.ingredient)})</strong>
+          <span class="sev-badge sev-${escapeHtml(a.severity)}">${escapeHtml(localizedSeverity(a.severity))}</span>
+        </div>
+        <div>${escapeHtml(a.reason)}</div>
+        <div class="finding-source">${escapeHtml(t("sourceLabel"))}: ${escapeHtml(a.source)}</div>
+      </div>`
+      )
+      .join("");
+  } else {
+    patientAlertsCard.classList.add("hidden");
+  }
+
+  // Interaction cards
   const alerts =
     exp.available && exp.interaction_alerts?.length
       ? exp.interaction_alerts
@@ -515,13 +1363,13 @@ function renderDashboard(data) {
           .map((i) => ({
             drugs: `${i.drug_a} + ${i.drug_b}`,
             severity: i.severity,
-            plain_explanation: `Verified ${i.severity} drug-drug interaction in ${i.source}.`,
+            plain_explanation:
+              i.severity === "Major" ? t("fallbackInterMajor") : t("fallbackInterModerate"),
             source_citation: `${i.source} (${i.ddinter_id_a} - ${i.ddinter_id_b})`,
           }));
 
   if (!alerts.length) {
-    interactionCards.innerHTML =
-      '<p class="empty-note">No Major or Moderate drug-drug interactions found among resolved medicines.</p>';
+    interactionCards.innerHTML = `<p class="empty-note">${escapeHtml(t("noInteractions"))}</p>`;
   } else {
     interactionCards.innerHTML = alerts
       .map(
@@ -529,10 +1377,10 @@ function renderDashboard(data) {
       <div class="finding-card sev-${escapeHtml(a.severity)}">
         <div class="finding-head">
           <strong>${escapeHtml(a.drugs)}</strong>
-          <span class="sev-badge sev-${escapeHtml(a.severity)}">${escapeHtml(a.severity)}</span>
+          <span class="sev-badge sev-${escapeHtml(a.severity)}">${escapeHtml(localizedSeverity(a.severity))}</span>
         </div>
         <div>${escapeHtml(a.plain_explanation)}</div>
-        <div class="finding-source">Source: ${escapeHtml(a.source_citation)}</div>
+        <div class="finding-source">${escapeHtml(t("sourceLabel"))}: ${escapeHtml(a.source_citation)}</div>
       </div>`
       )
       .join("");
@@ -545,12 +1393,11 @@ function renderDashboard(data) {
       : (report.duplicate_ingredients || []).map((d) => ({
           ingredient: d.ingredient_name,
           matched_medicines: d.matched_inputs,
-          plain_explanation: `Multiple medicines contain the same active ingredient (${d.ingredient_name}), increasing overdose risk.`,
+          plain_explanation: t("fallbackDup").replace("{ing}", d.ingredient_name),
         }));
 
   if (!dups.length) {
-    duplicateCards.innerHTML =
-      '<p class="empty-note">No duplicate active ingredients detected.</p>';
+    duplicateCards.innerHTML = `<p class="empty-note">${escapeHtml(t("noDuplicates"))}</p>`;
   } else {
     duplicateCards.innerHTML = dups
       .map(
@@ -558,13 +1405,68 @@ function renderDashboard(data) {
       <div class="finding-card sev-Moderate">
         <div class="finding-head">
           <strong>${escapeHtml(d.ingredient)}</strong>
-          <span class="sev-badge sev-Moderate">Duplicate Salt</span>
+          <span class="sev-badge sev-Moderate">${escapeHtml(t("duplicateBadge"))}</span>
         </div>
-        <div><strong>Medicines:</strong> ${escapeHtml((d.matched_medicines || []).join(", "))}</div>
+        <div><strong>${escapeHtml(t("medicinesLabel"))}:</strong> ${escapeHtml((d.matched_medicines || []).join(", "))}</div>
         <div style="margin-top:4px;">${escapeHtml(d.plain_explanation)}</div>
       </div>`
       )
       .join("");
+  }
+
+  // Emergency Home Red-Flag Warning Signs
+  if (redFlags.length) {
+    redFlagCard.classList.remove("hidden");
+    redFlagList.innerHTML = redFlags
+      .map(
+        (rf) => `
+      <div class="red-flag-block">
+        <strong>${escapeHtml(rf.title)}</strong>
+        <ul>
+          ${(rf.symptoms || []).map((sym) => `<li>${escapeHtml(sym)}</li>`).join("")}
+        </ul>
+      </div>`
+      )
+      .join("");
+  } else {
+    redFlagCard.classList.add("hidden");
+  }
+
+  // Visual Daily Pill Schedule
+  if (dailySchedule) {
+    const slotDefs = [
+      { key: "morning", label: t("slotMorning") },
+      { key: "afternoon", label: t("slotAfternoon") },
+      { key: "night", label: t("slotNight") },
+      { key: "as_needed", label: t("slotAsNeeded") },
+      { key: "confirm_with_doctor", label: t("slotConfirm") },
+    ];
+    const activeSlots = slotDefs.filter((sDef) => (dailySchedule[sDef.key] || []).length > 0);
+    if (activeSlots.length) {
+      scheduleCard.classList.remove("hidden");
+      scheduleGrid.innerHTML = activeSlots
+        .map(
+          (sDef) => `
+        <div class="slot-col">
+          <div class="slot-title">${escapeHtml(sDef.label)}</div>
+          ${dailySchedule[sDef.key]
+            .map(
+              (item) => `
+            <div class="slot-item">
+              <div><strong>${escapeHtml(item.medicine)}</strong> ${item.dosage ? `(${escapeHtml(item.dosage)})` : ""}</div>
+              <div class="chip-meta">${escapeHtml(item.ingredient)} · ${escapeHtml(item.frequency)}</div>
+              <div class="slot-tip">${escapeHtml(item.food_tip)}</div>
+            </div>`
+            )
+            .join("")}
+        </div>`
+        )
+        .join("");
+    } else {
+      scheduleCard.classList.add("hidden");
+    }
+  } else {
+    scheduleCard.classList.add("hidden");
   }
 
   // Questions for doctor
@@ -577,14 +1479,27 @@ function renderDashboard(data) {
     questionsCard.classList.add("hidden");
   }
 
-  // Expandable citations: RxNorm
+  // Doctor / Pharmacist / WhatsApp Handoff Receipt
+  if (handoff) {
+    handoffCard.classList.remove("hidden");
+    const localTime = new Date(handoff.timestamp_utc).toLocaleString();
+    handoffMeta.textContent = `${t("handoffSubtitle")} · ${localTime}`;
+    hashBadge.textContent = `SHA-256: ${handoff.short_id}`;
+    handoffPreview.textContent = handoff.shareable_text;
+    whatsappShareLink.href = `https://wa.me/?text=${encodeURIComponent(handoff.shareable_text)}`;
+    setStatus(handoffStatus, "");
+  } else {
+    handoffCard.classList.add("hidden");
+  }
+
+  // Expandable citations: RxNorm (localized headers)
   rxnormTableWrap.innerHTML = `
     <table>
       <thead>
         <tr>
-          <th>Input Medicine</th>
-          <th>Active Ingredient</th>
-          <th>Match</th>
+          <th>${escapeHtml(t("colInput"))}</th>
+          <th>${escapeHtml(t("colIngredient"))}</th>
+          <th>${escapeHtml(t("colMatch"))}</th>
           <th>RxCUI</th>
         </tr>
       </thead>
@@ -594,8 +1509,8 @@ function renderDashboard(data) {
             (d) => `
           <tr>
             <td>${escapeHtml(d.input_name)}${d.alias_used ? `<br><small>${escapeHtml(d.alias_used)}</small>` : ""}</td>
-            <td>${escapeHtml(d.ingredient_name || "Unresolved")}</td>
-            <td>${escapeHtml(d.match_method || "none")}</td>
+            <td>${escapeHtml(d.ingredient_name || t("unresolvedLabel"))}</td>
+            <td>${escapeHtml(d.match_method || "—")}</td>
             <td>${
               d.source_url
                 ? `<a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener">${escapeHtml(d.ingredient_rxcui || d.rxcui)}</a>`
@@ -609,15 +1524,15 @@ function renderDashboard(data) {
 
   // Expandable citations: DDInter 2.0
   if (!report.interactions?.length) {
-    ddinterTableWrap.innerHTML = '<p class="empty-note">No DDInter 2.0 edges returned for this set.</p>';
+    ddinterTableWrap.innerHTML = `<p class="empty-note">${escapeHtml(t("noDdinter"))}</p>`;
   } else {
     ddinterTableWrap.innerHTML = `
       <table>
         <thead>
           <tr>
-            <th>Drug A</th>
-            <th>Drug B</th>
-            <th>Severity</th>
+            <th>${escapeHtml(t("colDrugA"))}</th>
+            <th>${escapeHtml(t("colDrugB"))}</th>
+            <th>${escapeHtml(t("colSeverity"))}</th>
             <th>DDInter IDs</th>
           </tr>
         </thead>
@@ -628,7 +1543,7 @@ function renderDashboard(data) {
             <tr>
               <td>${escapeHtml(i.drug_a)}</td>
               <td>${escapeHtml(i.drug_b)}</td>
-              <td><span class="sev-badge sev-${escapeHtml(i.severity)}">${escapeHtml(i.severity)}</span></td>
+              <td><span class="sev-badge sev-${escapeHtml(i.severity)}">${escapeHtml(localizedSeverity(i.severity))}</span></td>
               <td>${escapeHtml(i.ddinter_id_a)} / ${escapeHtml(i.ddinter_id_b)}</td>
             </tr>`
             )
@@ -640,8 +1555,7 @@ function renderDashboard(data) {
   // Expandable citations: OpenFDA
   const foundLabels = (report.fda_evidence || []).filter((f) => f.found);
   if (!foundLabels.length) {
-    fdaEvidenceWrap.innerHTML =
-      '<p class="empty-note">No OpenFDA label snippets were needed or matched for this prescription.</p>';
+    fdaEvidenceWrap.innerHTML = `<p class="empty-note">${escapeHtml(t("noFda"))}</p>`;
   } else {
     fdaEvidenceWrap.innerHTML = foundLabels
       .map(
@@ -649,36 +1563,136 @@ function renderDashboard(data) {
       <div class="fda-block">
         <h4>${escapeHtml(f.query.toUpperCase())} ${
           f.source_url
-            ? `— <a href="${escapeHtml(f.source_url)}" target="_blank" rel="noopener">OpenFDA Source</a>`
+            ? `— <a href="${escapeHtml(f.source_url)}" target="_blank" rel="noopener">OpenFDA</a>`
             : ""
         }</h4>
-        ${f.boxed_warning ? `<p><strong>Boxed Warning:</strong> ${escapeHtml(f.boxed_warning)}</p>` : ""}
-        ${f.drug_interactions ? `<p><strong>Drug Interactions:</strong> ${escapeHtml(f.drug_interactions)}</p>` : ""}
-        ${f.warnings_and_cautions ? `<p><strong>Warnings &amp; Cautions:</strong> ${escapeHtml(f.warnings_and_cautions)}</p>` : ""}
+        ${f.boxed_warning ? `<p><strong>${escapeHtml(t("fdaBoxed"))}:</strong> ${escapeHtml(f.boxed_warning)}</p>` : ""}
+        ${f.drug_interactions ? `<p><strong>${escapeHtml(t("fdaInteractions"))}:</strong> ${escapeHtml(f.drug_interactions)}</p>` : ""}
+        ${f.warnings_and_cautions ? `<p><strong>${escapeHtml(t("fdaWarnings"))}:</strong> ${escapeHtml(f.warnings_and_cautions)}</p>` : ""}
       </div>`
       )
       .join("");
   }
 
-  // Medical disclaimer
   disclaimerBox.textContent =
-    (exp.available && exp.medical_disclaimer) ||
-    "Medical Disclaimer: This tool is for informational support only and does not replace professional medical advice. Never stop prescribed medications without consulting your doctor or pharmacist.";
+    (exp.available && exp.medical_disclaimer) || t("fallbackDisclaimer");
 }
 
-// ---------------- MULTILINGUAL TEXT-TO-SPEECH (/api/tts + FALLBACK) ----------------
+// ---------------- CALENDAR (.ICS) PILL REMINDERS EXPORT ----------------
+
+function formatIcsDate(dateObj, hours, minutes) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    dateObj.getFullYear() +
+    pad(dateObj.getMonth() + 1) +
+    pad(dateObj.getDate()) +
+    "T" +
+    pad(hours) +
+    pad(minutes) +
+    "00"
+  );
+}
+
+exportIcsBtn.addEventListener("click", () => {
+  const schedule = state.lastResponse?.daily_schedule;
+  if (!schedule) return;
+
+  const slotTimes = [
+    { key: "morning", label: t("slotMorning"), h: 8, m: 0 },
+    { key: "afternoon", label: t("slotAfternoon"), h: 13, m: 30 },
+    { key: "night", label: t("slotNight"), h: 21, m: 0 },
+  ];
+
+  const startDay = new Date();
+  startDay.setDate(startDay.getDate() + 1);
+
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Prescription Safety Check//Daily Pill Reminders//EN",
+  ];
+
+  slotTimes.forEach((slot) => {
+    const items = schedule[slot.key] || [];
+    if (!items.length) return;
+
+    const dtStart = formatIcsDate(startDay, slot.h, slot.m);
+    const dtEnd = formatIcsDate(startDay, slot.h, slot.m + 15);
+    const summary = `${slot.label}: ${items.map((i) => i.medicine).join(", ")}`;
+    const desc = items
+      .map((i) => `${i.medicine}${i.dosage ? " (" + i.dosage + ")" : ""} - ${i.food_tip}`)
+      .join("\\n");
+
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:rx-${slot.key}-${Date.now()}@prescription-safety.local`,
+      `DTSTART:${dtStart}`,
+      `DTEND:${dtEnd}`,
+      "RRULE:FREQ=DAILY;COUNT=7",
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${desc}`,
+      "END:VEVENT"
+    );
+  });
+
+  lines.push("END:VCALENDAR");
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "daily-pill-schedule.ics";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Handoff buttons
+copyHandoffBtn.addEventListener("click", async () => {
+  const text = state.lastResponse?.handoff_receipt?.shareable_text;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus(handoffStatus, t("copiedMsg"));
+  } catch (err) {
+    setStatus(handoffStatus, err.message, true);
+  }
+});
+
+printReportBtn.addEventListener("click", () => window.print());
+
+downloadJsonBtn.addEventListener("click", () => {
+  if (!state.lastResponse) return;
+  const shortId = state.lastResponse.handoff_receipt?.short_id || "report";
+  const blob = new Blob([JSON.stringify(state.lastResponse, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `prescription-safety-${shortId}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ---------------- MULTILINGUAL TEXT-TO-SPEECH ----------------
 
 function buildSpeechText(data) {
   const exp = data?.explanation;
+  const parts = [];
   if (exp?.available) {
-    const parts = [exp.headline, exp.risk_summary];
+    parts.push(exp.headline, exp.risk_summary);
     (exp.interaction_alerts || []).forEach((a) => parts.push(`${a.drugs}. ${a.plain_explanation}`));
     (exp.duplicate_salt_alerts || []).forEach((d) => parts.push(d.plain_explanation));
     if (exp.manual_review_note) parts.push(exp.manual_review_note);
-    if (exp.medical_disclaimer) parts.push(exp.medical_disclaimer);
-    return parts.filter(Boolean).join(" ").slice(0, 3400);
+  } else {
+    parts.push(resultHeadline.textContent, resultSummary.textContent);
   }
-  return (resultHeadline.textContent + " " + resultSummary.textContent).slice(0, 3400);
+  (data?.patient_alerts || []).forEach((a) => parts.push(`${a.title}. ${a.reason}`));
+  (data?.red_flag_warnings || []).forEach((rf) => {
+    parts.push(rf.title);
+    if (rf.symptoms?.length) parts.push(rf.symptoms.slice(0, 2).join(". "));
+  });
+  parts.push(disclaimerBox.textContent);
+  return parts.filter(Boolean).join(" ").slice(0, 3400);
 }
 
 function stopSpeaking() {
@@ -695,7 +1709,7 @@ function stopSpeaking() {
     window.speechSynthesis.cancel();
   }
   readAloudBtn.disabled = false;
-  readAloudBtn.textContent = "Listen / Read Aloud";
+  readAloudBtn.textContent = t("readAloudBtn");
   readAloudBtn.classList.remove("hidden");
   stopAloudBtn.classList.add("hidden");
 }
@@ -723,11 +1737,11 @@ readAloudBtn.addEventListener("click", async () => {
   if (!state.lastResponse) return;
 
   stopSpeaking();
-  const langCode = state.lastResponse.explanation?.language || languageSelect.value || "en";
+  const langCode = languageSelect.value || state.lastResponse.language || "en";
   const text = buildSpeechText(state.lastResponse);
 
   readAloudBtn.disabled = true;
-  readAloudBtn.textContent = "Generating Voice...";
+  readAloudBtn.textContent = t("generatingVoiceBtn");
   ttsHint.classList.add("hidden");
 
   try {
@@ -737,7 +1751,7 @@ readAloudBtn.addEventListener("click", async () => {
       body: JSON.stringify({ text, language: langCode }),
     });
     if (!res.ok) {
-      throw new Error(`TTS server returned ${res.status}`);
+      throw new Error(`TTS returned ${res.status}`);
     }
 
     const engine = res.headers.get("X-TTS-Engine") || "backend-tts";
@@ -751,23 +1765,21 @@ readAloudBtn.addEventListener("click", async () => {
     audio.onplay = () => {
       readAloudBtn.classList.add("hidden");
       stopAloudBtn.classList.remove("hidden");
-      ttsHint.textContent = `Playing audio via ${engine}`;
-      ttsHint.classList.remove("hidden");
+      if (state.devMode) {
+        ttsHint.textContent = `Audio engine: ${engine}`;
+        ttsHint.classList.remove("hidden");
+      }
     };
     audio.onended = stopSpeaking;
     audio.onerror = () => {
       stopSpeaking();
-      ttsHint.textContent = "Audio playback failed; trying browser speech fallback.";
-      ttsHint.classList.remove("hidden");
       speakWithBrowserFallback(text, langCode);
     };
 
     await audio.play();
-  } catch (err) {
+  } catch (_) {
     readAloudBtn.disabled = false;
-    readAloudBtn.textContent = "Listen / Read Aloud";
-    ttsHint.textContent = `Server TTS unavailable (${err.message}); using browser fallback.`;
-    ttsHint.classList.remove("hidden");
+    readAloudBtn.textContent = t("readAloudBtn");
     speakWithBrowserFallback(text, langCode);
   }
 });
@@ -776,3 +1788,12 @@ stopAloudBtn.addEventListener("click", stopSpeaking);
 if ("speechSynthesis" in window) {
   window.speechSynthesis.getVoices();
 }
+
+// Restore persisted elder-friendly mode & recent history on load
+try {
+  state.largeText = localStorage.getItem(STORAGE_KEYS.largeText) === "1";
+} catch (_) {}
+
+applyUiLanguage();
+applyDevModeVisibility();
+renderHistoryBar();
