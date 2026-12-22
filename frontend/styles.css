@@ -1047,21 +1047,49 @@ th {
   margin: 0 0 10px;
 }
 
-/* Patient ID & Longitudinal Medication Cabinet */
+/* Zero-Login Ongoing Cabinet + Collapsible Cloud Drawer + QR Wallet Card */
 .patient-card {
-  border-left: 5px solid #0f62fe;
-  background: #f8fbff;
+  border-left: 5px solid #059669;
+  background: #f7fdfb;
 }
 
 .patient-id-badge {
   font-family: Consolas, monospace;
-  font-size: 0.95rem;
+  font-size: 0.86rem;
   font-weight: 800;
   background: #0f172a;
   color: #ffffff;
   padding: 6px 14px;
   border-radius: 999px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
+}
+
+.patient-id-badge.mode-local {
+  font-family: inherit;
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+.cloud-drawer {
+  margin-top: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 10px 14px;
+}
+
+.cloud-drawer summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #1e3a8a;
+}
+
+.cloud-drawer-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
 }
 
 .patient-inline-row {
@@ -1094,7 +1122,7 @@ th {
 .create-patient-box {
   margin-top: 12px;
   padding: 12px 14px;
-  background: #ffffff;
+  background: #f8fbff;
   border: 1px solid #bfdbfe;
   border-radius: 10px;
 }
@@ -1114,17 +1142,7 @@ th {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 14px;
-  margin-top: 8px;
-}
-
-.cabinet-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-  font-size: 0.9rem;
+  margin-top: 6px;
 }
 
 .ongoing-meds-list {
@@ -1192,6 +1210,69 @@ th {
 
 .btn-danger-outline:hover {
   background: #fee2e2;
+}
+
+.qr-card-box {
+  margin-top: 14px;
+  padding: 16px;
+  border: 2px dashed #0f62fe;
+  border-radius: 12px;
+  background: #f8fbff;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.qr-canvas-wrap {
+  background: #ffffff;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.qr-card-info {
+  flex: 1;
+  min-width: 220px;
+}
+
+/* One-Tap Layman Save-Daily Prompt */
+.save-daily-prompt {
+  border: 2px solid #059669;
+  background: #ecfdf5;
+}
+
+.save-daily-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-thumb-yes {
+  background: #059669;
+  color: #ffffff;
+  padding: 12px 20px;
+  font-size: 1rem;
+  border-radius: 10px;
+}
+
+.btn-thumb-yes:hover {
+  background: #047857;
+}
+
+.btn-thumb-no {
+  background: #ffffff;
+  color: #334155;
+  border: 1.5px solid #cbd5e1;
+  padding: 12px 18px;
+  font-size: 0.96rem;
+  border-radius: 10px;
+}
+
+.btn-thumb-no:hover {
+  background: #f1f5f9;
 }
 
 .cross-alert-card {

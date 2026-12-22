@@ -7,6 +7,7 @@ const LANG_LOCALE = {
 
 const STORAGE_KEYS = {
   history: "rx_safety_recent_checks_v1",
+  localCabinet: "rx_safety_local_cabinet_v1",
   largeText: "rx_safety_large_text_v1",
   autoVoice: "rx_safety_auto_voice_v1",
   language: "rx_safety_language_v1",
@@ -98,9 +99,12 @@ const UI_TRANSLATIONS = {
     largeTextBtn: "A+ Large Text",
     normalTextBtn: "A- Normal Text",
     hearGuideBtn: "Tap Here to Hear Instructions",
-    guideSpeech: "Welcome. Step 1: Take a photo of your prescription or medicine strip using the camera button, or tap the microphone to speak medicine names. Step 2: If you have allergies or health conditions like ulcer, kidney disease, pregnancy, or asthma, tap Speak Health Info. Step 3: Tap Verify Safety to hear all warnings aloud.",
-    patientTitle: "Patient ID & Ongoing Medication Tracker",
-    patientSubtitle: "Track ongoing daily medicines across doctor visits to catch cross-prescription conflicts (pseudonymous ID — no name or phone stored).",
+    guideSpeech: "Welcome. Step 1: Take a photo of your prescription or medicine strip using the camera button, or tap the microphone to speak medicine names. Step 2: If you have allergies or health conditions like ulcer, kidney disease, pregnancy, or asthma, tap Speak Health Info. Step 3: Tap Verify Safety to hear all warnings aloud. No login or PIN is needed on your own phone.",
+    dailyCabinetTitle: "My Ongoing Daily Medicines",
+    dailyCabinetSubtitle: "Checked automatically against every new prescription — no login or PIN needed on this phone.",
+    localModeBadge: "📱 Saved on This Phone",
+    cloudDrawerSummary: "🪪 Optional: Sync Across Phones / Pharmacy Patient ID & QR Card",
+    patientSubtitle: "Create a pseudonymous Patient ID (no name or phone stored) to carry your medicine list via QR card or WhatsApp Magic Link.",
     patientIdPlaceholder: "Patient ID (e.g. RX-4829-K)",
     pinPlaceholder: "4-digit PIN",
     choosePinPlaceholder: "Choose 4–6 digit PIN",
@@ -108,24 +112,34 @@ const UI_TRANSLATIONS = {
     newPatientBtn: "Create New Patient ID",
     confirmCreateBtn: "Generate My Patient ID",
     consentText: "I understand only a random Patient ID, language, allergies, health conditions, and medicine list are stored (no name or phone number), and I can delete this profile anytime.",
-    ongoingMedsTitle: "💊 Ongoing Active Medicines (Checked Automatically Against New Prescriptions)",
-    noOngoingMeds: "No ongoing daily medicines saved yet. Add medicines in Step 1/2 and click 'Save Step 2 Meds to Ongoing'.",
+    noOngoingMeds: "No daily medicines saved yet. After checking a prescription below, just tap 👍 Yes to remember your daily tablets automatically.",
     markStoppedBtn: "Mark Stopped",
     saveNewMedsBtn: "Save Step 2 Meds to Ongoing",
     syncProfileBtn: "Save Allergies & Language",
+    showQrCardBtn: "Show QR Card",
+    whatsappMagicBtn: "Send 1-Tap WhatsApp Link",
+    qrCardNote: "Scan this QR card at any pharmacy or tap the WhatsApp link to open your ongoing medicines in 1 second — no typing or PIN memorization needed.",
+    printQrBtn: "Print Wallet QR Card",
     stoppedMedsSummary: "Completed / Stopped Medicines History",
     copyCardBtn: "Copy Patient ID Card",
     lockProfileBtn: "Lock / Switch ID",
     deleteProfileBtn: "Delete Profile Permanently",
-    patientCreatedMsg: "Created Patient ID {id}. Please write down your ID and PIN safely!",
+    patientCreatedMsg: "Created Patient ID {id}. You can now tap 'Send 1-Tap WhatsApp Link' or 'Show QR Card' so you never have to type it!",
     patientLoadedMsg: "Loaded Patient ID {id} with {n} ongoing active medicine(s).",
+    magicLinkLoadedMsg: "Opened Patient ID {id} automatically from Magic Link ({n} ongoing medicines).",
     patientSyncedMsg: "Saved ongoing medicines and profile to Patient ID {id}.",
-    patientStoppedMsg: "Marked medicine as stopped in Patient ID {id}.",
+    patientStoppedMsg: "Marked medicine as stopped.",
     patientDeletedMsg: "Patient ID {id} and all saved medicines were permanently deleted.",
     patientCardCopied: "Patient ID card text copied (PIN is kept private and not copied).",
     confirmDeletePrompt: "Permanently delete Patient ID {id} and all saved medications? This cannot be undone.",
+    saveDailyQuestion: "Are you going to take these medicines every day?",
+    saveDailyHearBtn: "Hear Question",
+    saveDailySpeech: "Are you going to take these new medicines every day? Tap the green thumbs up button for yes, or gray thumbs down for no.",
+    saveDailyYes: "Yes, Save as Daily Medicine",
+    saveDailyNo: "No, Just Checking",
+    savedDailyConfirm: "Saved to your daily medicines! Future prescriptions will automatically check against them.",
     crossAlertTitle: "Cross-Prescription Conflict (New vs. Ongoing Medicines)",
-    crossAlertSubtitle: "Today's new prescription conflicts with medicine(s) already saved in your ongoing Patient ID cabinet:",
+    crossAlertSubtitle: "Today's new prescription conflicts with medicine(s) already saved in your ongoing daily cabinet:",
     crossInterDesc: "NEW medicine ({newM}) conflicts with your ONGOING medicine ({oldM}). Consult your doctor or pharmacist before starting it.",
     crossDupDesc: "NEW medicine ({newM}) has the exact same active salt ({ing}) as your ONGOING medicine ({oldM}) — risk of double dosing.",
     crossBadge: "New vs Ongoing",
@@ -270,9 +284,12 @@ const UI_TRANSLATIONS = {
     largeTextBtn: "A+ बड़े अक्षर",
     normalTextBtn: "A- सामान्य अक्षर",
     hearGuideBtn: "इस्तेमाल करने का तरीका सुनें",
-    guideSpeech: "नमस्ते। चरण 1: कैमरे से अपने प्रिस्क्रिप्शन या दवा की पट्टी की फोटो लें, या माइक बटन दबाकर दवाइयों के नाम बोलें। चरण 2: यदि आपको कोई एलर्जी, अल्सर, किडनी, लिवर, गर्भावस्था या अस्थमा की समस्या है, तो स्वास्थ्य जानकारी बोलें बटन दबाएँ। चरण 3: सुरक्षा जांचें दबाएँ और सभी चेतावनियाँ सुनें।",
-    patientTitle: "पेशेंट आईडी और नियमित दवा ट्रैकर",
-    patientSubtitle: "अलग-अलग डॉक्टरों की दवाओं में टकराव पकड़ने के लिए अपनी नियमित दवाइयों को सुरक्षित रखें (कोई नाम या फ़ोन नंबर नहीं सहेजा जाता)।",
+    guideSpeech: "नमस्ते। चरण 1: कैमरे से अपने प्रिस्क्रिप्शन या दवा की पट्टी की फोटो लें, या माइक बटन दबाकर दवाइयों के नाम बोलें। चरण 2: यदि आपको कोई एलर्जी, अल्सर, किडनी, लिवर, गर्भावस्था या अस्थमा की समस्या है, तो स्वास्थ्य जानकारी बोलें बटन दबाएँ। चरण 3: सुरक्षा जांचें दबाएँ और सभी चेतावनियाँ सुनें। अपने फ़ोन पर किसी लॉगिन या पिन की ज़रूरत नहीं है।",
+    dailyCabinetTitle: "मेरी नियमित चल रही दवाइयाँ",
+    dailyCabinetSubtitle: "हर नई दवा के साथ अपने-आप जांची जाती हैं — इस फ़ोन पर किसी लॉगिन या पिन की ज़रूरत नहीं।",
+    localModeBadge: "📱 इस फ़ोन पर सुरक्षित",
+    cloudDrawerSummary: "🪪 वैकल्पिक: दूसरे फ़ोन / फार्मेसी के लिए पेशेंट आईडी और QR कार्ड",
+    patientSubtitle: "QR कार्ड या WhatsApp मैजिक लिंक से अपनी दवा सूची कहीं भी खोलने के लिए पेशेंट आईडी बनाएँ (कोई नाम या फ़ोन नंबर नहीं सहेजा जाता)।",
     patientIdPlaceholder: "पेशेंट आईडी (जैसे RX-4829-K)",
     pinPlaceholder: "4 अंकों का पिन",
     choosePinPlaceholder: "4–6 अंकों का पिन चुनें",
@@ -280,22 +297,32 @@ const UI_TRANSLATIONS = {
     newPatientBtn: "नई पेशेंट आईडी बनाएँ",
     confirmCreateBtn: "मेरी पेशेंट आईडी बनाएँ",
     consentText: "मैं समझता हूँ कि केवल एक रैंडम आईडी, भाषा, एलर्जी, स्वास्थ्य स्थितियाँ और दवा सूची सुरक्षित रखी जाती है (कोई नाम या फ़ोन नंबर नहीं), और मैं इसे कभी भी हटा सकता हूँ।",
-    ongoingMedsTitle: "💊 नियमित चल रही दवाइयाँ (नई दवाइयों के साथ अपने-आप जांची जाएंगी)",
-    noOngoingMeds: "अभी कोई नियमित दवा सहेजी नहीं गई है। चरण 1/2 में दवा जोड़कर नीचे सहेजें।",
+    noOngoingMeds: "अभी कोई नियमित दवा सहेजी नहीं गई है। नीचे जांच के बाद बस 👍 हाँ दबाएँ ताकि आपकी रोज़ की दवाइयाँ याद रहें।",
     markStoppedBtn: "बंद करें",
     saveNewMedsBtn: "नई दवाइयाँ नियमित सूची में जोड़ें",
     syncProfileBtn: "एलर्जी और भाषा सहेजें",
+    showQrCardBtn: "QR कार्ड दिखाएँ",
+    whatsappMagicBtn: "1-टैप WhatsApp लिंक भेजें",
+    qrCardNote: "किसी भी मेडिकल स्टोर पर यह QR कार्ड स्कैन करें या WhatsApp लिंक दबाएँ — बिना कुछ टाइप किए आपकी दवाइयाँ खुल जाएंगी।",
+    printQrBtn: "QR कार्ड प्रिंट करें",
     stoppedMedsSummary: "पूरी हो चुकी / बंद की गई दवाइयाँ",
     copyCardBtn: "पेशेंट आईडी कार्ड कॉपी करें",
     lockProfileBtn: "लॉक / आईडी बदलें",
     deleteProfileBtn: "प्रोफ़ाइल स्थायी रूप से हटाएँ",
-    patientCreatedMsg: "पेशेंट आईडी {id} बन गई है। कृपया अपनी आईडी और पिन सुरक्षित लिख लें!",
+    patientCreatedMsg: "पेशेंट आईडी {id} बन गई! अब '1-टैप WhatsApp लिंक' भेजें या 'QR कार्ड' सेव करें ताकि कभी टाइप न करना पड़े।",
     patientLoadedMsg: "पेशेंट आईडी {id} खुल गई ({n} नियमित दवाइयाँ)।",
+    magicLinkLoadedMsg: "मैजिक लिंक से पेशेंट आईडी {id} अपने-आप खुल गई ({n} नियमित दवाइयाँ)।",
     patientSyncedMsg: "पेशेंट आईडी {id} में नियमित दवाइयाँ और विवरण सुरक्षित हो गए।",
-    patientStoppedMsg: "पेशेंट आईडी {id} में दवा बंद चिह्नित की गई।",
+    patientStoppedMsg: "दवा बंद चिह्नित की गई।",
     patientDeletedMsg: "पेशेंट आईडी {id} और सभी सहेजी गई दवाइयाँ स्थायी रूप से हटा दी गईं।",
     patientCardCopied: "पेशेंट आईडी कार्ड कॉपी हो गया (पिन गोपनीय रखा गया है)।",
     confirmDeletePrompt: "क्या आप वाकई पेशेंट आईडी {id} और सभी सहेजी गई दवाइयाँ हटाना चाहते हैं?",
+    saveDailyQuestion: "क्या आप ये दवाइयाँ रोज़ लेने वाले हैं?",
+    saveDailyHearBtn: "सवाल सुनें",
+    saveDailySpeech: "क्या आप ये नई दवाइयाँ रोज़ लेने वाले हैं? हाँ के लिए हरा अंगूठा दबाएँ, या नहीं के लिए दूसरा बटन दबाएँ।",
+    saveDailyYes: "हाँ, रोज़ की दवा में सहेजें",
+    saveDailyNo: "नहीं, केवल जांच कर रहे हैं",
+    savedDailyConfirm: "आपकी रोज़ की दवाइयों में सहेज लिया गया! अगली बार नई दवा अपने-आप इनसे जांची जाएगी।",
     crossAlertTitle: "क्रॉस-प्रिस्क्रिप्शन टकराव (नई बनाम नियमित दवाइयाँ)",
     crossAlertSubtitle: "आज की नई दवा आपकी पहले से चल रही नियमित दवाइयों से टकरा रही है:",
     crossInterDesc: "नई दवा ({newM}) आपकी पहले से चल रही दवा ({oldM}) के साथ टकरा रही है। इसे शुरू करने से पहले डॉक्टर या फार्मासिस्ट से पूछें।",
@@ -442,9 +469,12 @@ const UI_TRANSLATIONS = {
     largeTextBtn: "A+ పెద్ద అక్షరాలు",
     normalTextBtn: "A- సాధారణ అక్షరాలు",
     hearGuideBtn: "ఎలా వాడాలో వినడానికి ఇక్కడ నొక్కండి",
-    guideSpeech: "నమస్కారం. దశ 1: కెమెరా బటన్ నొక్కి మీ ప్రిస్క్రిప్షన్ లేదా మందుల స్ట్రిప్ ఫోటో తీయండి, లేదా మైక్ నొక్కి మందుల పేర్లు చెప్పండి. దశ 2: మీకు అలెర్జీ, కడుపు అల్సర్, కిడ్నీ, కాలేయం, గర్భధారణ లేదా ఆస్తమా ఉంటే ఆరోగ్య వివరాలు చెప్పండి బటన్ నొక్కండి. దశ 3: భద్రతను తనిఖీ చేయండి నొక్కి హెచ్చరికలను వినండి.",
-    patientTitle: "పేషెంట్ ఐడీ & రోజువారీ మందుల ట్రాకర్",
-    patientSubtitle: "వేర్వేరు డాక్టర్ల ప్రిస్క్రిప్షన్ల మధ్య ప్రమాదాలను గుర్తించడానికి మీ రోజువారీ మందులను ఇక్కడ భద్రపరచండి (పేరు లేదా ఫోన్ నంబర్ నిల్వ చేయబడదు).",
+    guideSpeech: "నమస్కారం. దశ 1: కెమెరా బటన్ నొక్కి మీ ప్రిస్క్రిప్షన్ లేదా మందుల స్ట్రిప్ ఫోటో తీయండి, లేదా మైక్ నొక్కి మందుల పేర్లు చెప్పండి. దశ 2: మీకు అలెర్జీ, కడుపు అల్సర్, కిడ్నీ, కాలేయం, గర్భధారణ లేదా ఆస్తమా ఉంటే ఆరోగ్య వివరాలు చెప్పండి బటన్ నొక్కండి. దశ 3: భద్రతను తనిఖీ చేయండి నొక్కి హెచ్చరికలను వినండి. మీ ఫోన్‌లో లాగిన్ లేదా పిన్ అవసరం లేదు.",
+    dailyCabinetTitle: "నా రోజువారీ మందులు",
+    dailyCabinetSubtitle: "ప్రతి కొత్త ప్రిస్క్రిప్షన్‌తో ఆటోమేటిక్‌గా తనిఖీ చేయబడతాయి — ఈ ఫోన్‌లో లాగిన్ లేదా పిన్ అవసరం లేదు.",
+    localModeBadge: "📱 ఈ ఫోన్‌లో సేవ్ అయింది",
+    cloudDrawerSummary: "🪪 ఐచ్ఛికం: ఇతర ఫోన్లు / ఫార్మసీ కోసం పేషెంట్ ఐడీ & QR కార్డ్",
+    patientSubtitle: "QR కార్డ్ లేదా WhatsApp మ్యాజిక్ లింక్ ద్వారా ఎక్కడైనా మీ మందుల జాబితా తెరవడానికి పేషెంట్ ఐడీ సృష్టించండి (పేరు లేదా ఫోన్ నంబర్ నిల్వ చేయబడదు).",
     patientIdPlaceholder: "పేషెంట్ ఐడీ (ఉదా: RX-4829-K)",
     pinPlaceholder: "4-అంకెల పిన్",
     choosePinPlaceholder: "4–6 అంకెల పిన్ ఎంచుకోండి",
@@ -452,22 +482,32 @@ const UI_TRANSLATIONS = {
     newPatientBtn: "కొత్త పేషెంట్ ఐడీ సృష్టించండి",
     confirmCreateBtn: "నా పేషెంట్ ఐడీ రూపొందించండి",
     consentText: "కేవలం రాండమ్ పేషెంట్ ఐడీ, భాష, అలెర్జీలు, ఆరోగ్య పరిస్థితులు మరియు మందుల జాబితా మాత్రమే నిల్వ చేయబడతాయని (పేరు లేదా ఫోన్ నంబర్ కాదు), మరియు ఎప్పుడైనా తొలగించవచ్చని నేను అర్థం చేసుకున్నాను.",
-    ongoingMedsTitle: "💊 ప్రస్తుతం వాడుతున్న రోజువారీ మందులు (కొత్త మందులతో ఆటోమేటిక్‌గా తనిఖీ చేయబడతాయి)",
-    noOngoingMeds: "ఇంకా రోజువారీ మందులు సేవ్ చేయలేదు. దశ 1/2 లో మందులు చేర్చి 'రోజువారీ జాబితాలో సేవ్ చేయండి' నొక్కండి.",
+    noOngoingMeds: "ఇంకా రోజువారీ మందులు సేవ్ చేయలేదు. కింద తనిఖీ చేసిన తర్వాత 👍 అవును నొక్కితే మీ రోజువారీ మందులు ఆటోమేటిక్‌గా గుర్తుంటాయి.",
     markStoppedBtn: "ఆపేశాను",
     saveNewMedsBtn: "కొత్త మందులను రోజువారీ జాబితాలో సేవ్ చేయండి",
     syncProfileBtn: "అలెర్జీలు & భాష సేవ్ చేయండి",
+    showQrCardBtn: "QR కార్డ్ చూపించు",
+    whatsappMagicBtn: "1-ట్యాప్ WhatsApp లింక్ పంపండి",
+    qrCardNote: "ఏ ఫార్మసీలోనైనా ఈ QR కార్డ్ స్కాన్ చేయండి లేదా WhatsApp లింక్ నొక్కండి — టైప్ చేయకుండానే మీ మందులు 1 సెకనులో తెరుచుకుంటాయి.",
+    printQrBtn: "QR కార్డ్ ప్రింట్ చేయండి",
     stoppedMedsSummary: "పూర్తయిన / ఆపేసిన మందుల చరిత్ర",
     copyCardBtn: "పేషెంట్ ఐడీ కార్డ్ కాపీ",
     lockProfileBtn: "లాక్ / ఐడీ మార్చండి",
     deleteProfileBtn: "ప్రొఫైల్ శాశ్వతంగా తొలగించు",
-    patientCreatedMsg: "పేషెంట్ ఐడీ {id} సృష్టించబడింది. దయచేసి మీ ఐడీ మరియు పిన్ సురక్షితంగా రాసుకోండి!",
+    patientCreatedMsg: "పేషెంట్ ఐడీ {id} సృష్టించబడింది! ఎప్పుడూ టైప్ చేయకుండా ఉండటానికి '1-ట్యాప్ WhatsApp లింక్' పంపండి లేదా 'QR కార్డ్' సేవ్ చేయండి.",
     patientLoadedMsg: "పేషెంట్ ఐడీ {id} లోడ్ అయింది ({n} రోజువారీ మందులు).",
+    magicLinkLoadedMsg: "మ్యాజిక్ లింక్ ద్వారా పేషెంట్ ఐడీ {id} ఆటోమేటిక్‌గా తెరుచుకుంది ({n} రోజువారీ మందులు).",
     patientSyncedMsg: "పేషెంట్ ఐడీ {id} లో మందులు మరియు వివరాలు సేవ్ చేయబడ్డాయి.",
-    patientStoppedMsg: "పేషెంట్ ఐడీ {id} లో మందు ఆపేసినట్లు గుర్తించబడింది.",
+    patientStoppedMsg: "మందు ఆపేసినట్లు గుర్తించబడింది.",
     patientDeletedMsg: "పేషెంట్ ఐడీ {id} మరియు అన్ని మందుల వివరాలు శాశ్వతంగా తొలగించబడ్డాయి.",
     patientCardCopied: "పేషెంట్ ఐడీ కార్డ్ కాపీ చేయబడింది (పిన్ గోప్యంగా ఉంచబడింది).",
     confirmDeletePrompt: "పేషెంట్ ఐడీ {id} మరియు సేవ్ చేసిన అన్ని మందులను శాశ్వతంగా తొలగించాలా?",
+    saveDailyQuestion: "మీరు ఈ మందులను ప్రతిరోజూ వేసుకుంటారా?",
+    saveDailyHearBtn: "ప్రశ్న వినండి",
+    saveDailySpeech: "మీరు ఈ కొత్త మందులను ప్రతిరోజూ వేసుకుంటారా? అవును అయితే ఆకుపచ్చ బటన్ నొక్కండి, లేదంటే బూడిద రంగు బటన్ నొక్కండి.",
+    saveDailyYes: "అవును, రోజువారీ మందుగా సేవ్ చేయండి",
+    saveDailyNo: "కాదు, కేవలం తనిఖీ మాత్రమే",
+    savedDailyConfirm: "మీ రోజువారీ మందులలో సేవ్ చేయబడింది! భవిష్యత్తులో కొత్త మందులు ఆటోమేటిక్‌గా వీటితో తనిఖీ చేయబడతాయి.",
     crossAlertTitle: "క్రాస్-ప్రిస్క్రిప్షన్ హెచ్చరిక (కొత్త vs రోజువారీ మందులు)",
     crossAlertSubtitle: "ఈరోజు కొత్త మందు మీరు ఇప్పటికే వాడుతున్న రోజువారీ మందులతో ప్రమాదకరంగా కలుస్తోంది:",
     crossInterDesc: "కొత్త మందు ({newM}) మీరు ఇప్పటికే వాడుతున్న ({oldM}) మందుతో తీవ్రంగా పరస్పర చర్య జరుపుతోంది. వాడే ముందు డాక్టర్‌ను అడగండి.",
@@ -614,9 +654,12 @@ const UI_TRANSLATIONS = {
     largeTextBtn: "A+ பெரிய எழுத்து",
     normalTextBtn: "A- சாதாரண எழுத்து",
     hearGuideBtn: "பயன்படுத்தும் முறையைக் கேட்க இங்கே தட்டவும்",
-    guideSpeech: "வணக்கம். படி 1: கேமரா பொத்தானை அழுத்தி மருந்துச்சீட்டைப் படம் எடுக்கவும், அல்லது மைக் அழுத்தி மருந்துப் பெயர்களைக் கூறவும். படி 2: ஒவ்வாமை, வயிற்றுப் புண், சிறுநீரகம், கல்லீரல், கர்ப்பம் அல்லது ஆஸ்துமா இருந்தால் உடல்நல விவரம் கூறு பொத்தானை அழுத்தவும். படி 3: பாதுகாப்பை சரிபார் என்பதை அழுத்தி எச்சரிக்கைகளைக் கேளுங்கள்.",
-    patientTitle: "நோயாளி ஐடி & தொடர் மருந்து கண்காணிப்பு",
-    patientSubtitle: "பல்வேறு மருத்துவர்களின் மருந்துகளுக்கு இடையே உள்ள எதிர்வினைகளைக் கண்டறிய உங்கள் தினசரி மருந்துகளைச் சேமிக்கவும் (பெயர் அல்லது தொலைபேசி எண் சேமிக்கப்படாது).",
+    guideSpeech: "வணக்கம். படி 1: கேமரா பொத்தானை அழுத்தி மருந்துச்சீட்டைப் படம் எடுக்கவும், அல்லது மைக் அழுத்தி மருந்துப் பெயர்களைக் கூறவும். படி 2: ஒவ்வாமை, வயிற்றுப் புண், சிறுநீரகம், கல்லீரல், கர்ப்பம் அல்லது ஆஸ்துமா இருந்தால் உடல்நல விவரம் கூறு பொத்தானை அழுத்தவும். படி 3: பாதுகாப்பை சரிபார் என்பதை அழுத்தி எச்சரிக்கைகளைக் கேளுங்கள். உங்கள் தொலைபேசியில் உள்நுழைவு அல்லது PIN தேவையில்லை.",
+    dailyCabinetTitle: "எனது தினசரி தொடர் மருந்துகள்",
+    dailyCabinetSubtitle: "ஒவ்வொரு புதிய மருந்துச்சீட்டுடனும் தானாகச் சரிபார்க்கப்படும் — இந்தத் தொலைபேசியில் உள்நுழைவு அல்லது PIN தேவையில்லை.",
+    localModeBadge: "📱 இந்தத் தொலைபேசியில் சேமிக்கப்பட்டது",
+    cloudDrawerSummary: "🪪 விருப்பம்: பிற தொலைபேசி / மருந்தக நோயாளி ஐடி & QR அட்டை",
+    patientSubtitle: "QR அட்டை அல்லது WhatsApp மேஜிக் இணைப்பு மூலம் உங்கள் மருந்துப் பட்டியலை எங்கும் திறக்க நோயாளி ஐடி உருவாக்கவும் (பெயர் அல்லது எண் சேமிக்கப்படாது).",
     patientIdPlaceholder: "நோயாளி ஐடி (எ.கா: RX-4829-K)",
     pinPlaceholder: "4-இலக்க PIN",
     choosePinPlaceholder: "4–6 இலக்க PIN தேர்வு",
@@ -624,24 +667,34 @@ const UI_TRANSLATIONS = {
     newPatientBtn: "புதிய நோயாளி ஐடி உருவாக்கு",
     confirmCreateBtn: "எனது நோயாளி ஐடி உருவாக்கு",
     consentText: "சீரற்ற நோயாளி ஐடி, மொழி, ஒவ்வாமை, உடல்நல நிலைகள் மற்றும் மருந்துப் பட்டியல் மட்டுமே சேமிக்கப்படும் (பெயர்/எண் இல்லை), எப்போது வேண்டுமானாலும் அழிக்கலாம் என்பதைப் புரிந்துகொள்கிறேன்.",
-    ongoingMedsTitle: "💊 தற்போது எடுக்கும் தொடர் மருந்துகள் (புதிய மருந்துகளுடன் தானாகச் சரிபார்க்கப்படும்)",
-    noOngoingMeds: "இன்னும் தொடர் மருந்துகள் சேமிக்கப்படவில்லை. படி 1/2 இல் மருந்துகளைச் சேர்த்து கீழே சேமிக்கவும்.",
+    noOngoingMeds: "இன்னும் தினசரி மருந்துகள் சேமிக்கப்படவில்லை. கீழே சரிபார்த்த பிறகு 👍 ஆம் என்பதை அழுத்தினால் உங்கள் தினசரி மருந்துகள் தானாக நினைவில் வைக்கப்படும்.",
     markStoppedBtn: "நிறுத்தப்பட்டது",
     saveNewMedsBtn: "புதிய மருந்துகளைத் தொடர் பட்டியலில் சேமி",
     syncProfileBtn: "ஒவ்வாமை & மொழியைச் சேமி",
+    showQrCardBtn: "QR அட்டையைக் காட்டு",
+    whatsappMagicBtn: "1-தட்டல் WhatsApp இணைப்பு",
+    qrCardNote: "எந்த மருந்தகத்திலும் இந்த QR அட்டையை ஸ்கேன் செய்யுங்கள் அல்லது WhatsApp இணைப்பைத் தட்டுங்கள் — தட்டச்சு செய்யாமல் 1 வினாடியில் திறக்கும்.",
+    printQrBtn: "QR அட்டையை அச்சிடு",
     stoppedMedsSummary: "நிறைவடைந்த / நிறுத்தப்பட்ட மருந்துகள்",
     copyCardBtn: "நோயாளி ஐடி அட்டை நகலெடு",
     lockProfileBtn: "பூட்டு / ஐடி மாற்று",
     deleteProfileBtn: "சுயவிவரத்தை நிரந்தரமாக அழி",
-    patientCreatedMsg: "நோயாளி ஐடி {id} உருவாக்கப்பட்டது. உங்கள் ஐடி மற்றும் PIN-ஐப் பாதுகாப்பாக எழுதி வைக்கவும்!",
+    patientCreatedMsg: "நோயாளி ஐடி {id} உருவாக்கப்பட்டது! தட்டச்சு செய்யாமல் இருக்க '1-தட்டல் WhatsApp இணைப்பு' அனுப்பவும் அல்லது 'QR அட்டை' சேமிக்கவும்.",
     patientLoadedMsg: "நோயாளி ஐடி {id} திறக்கப்பட்டது ({n} தொடர் மருந்துகள்).",
+    magicLinkLoadedMsg: "மேஜிக் இணைப்பு மூலம் நோயாளி ஐடி {id} தானாகத் திறக்கப்பட்டது ({n} தொடர் மருந்துகள்).",
     patientSyncedMsg: "நோயாளி ஐடி {id} இல் தொடர் மருந்துகள் சேமிக்கப்பட்டன.",
-    patientStoppedMsg: "நோயாளி ஐடி {id} இல் மருந்து நிறுத்தப்பட்டதாகக் குறிக்கப்பட்டது.",
+    patientStoppedMsg: "மருந்து நிறுத்தப்பட்டதாகக் குறிக்கப்பட்டது.",
     patientDeletedMsg: "நோயாளி ஐடி {id} மற்றும் அனைத்து மருந்துத் தரவுகளும் நிரந்தரமாக அழிக்கப்பட்டன.",
     patientCardCopied: "நோயாளி ஐடி அட்டை நகலெடுக்கப்பட்டது (PIN சேர்க்கப்படவில்லை).",
     confirmDeletePrompt: "நோயாளி ஐடி {id} மற்றும் சேமிக்கப்பட்ட அனைத்து மருந்துகளையும் நிரந்தரமாக அழிக்கவா?",
+    saveDailyQuestion: "இந்த மருந்துகளை தினமும் எடுக்கப் போகிறீர்களா?",
+    saveDailyHearBtn: "கேள்வியைக் கேள்",
+    saveDailySpeech: "இந்தப் புதிய மருந்துகளை தினமும் எடுக்கப் போகிறீர்களா? ஆம் என்றால் பச்சை பொத்தானை அழுத்தவும், இல்லை என்றால் சாம்பல் பொத்தானை அழுத்தவும்.",
+    saveDailyYes: "ஆம், தினசரி மருந்தாகச் சேமி",
+    saveDailyNo: "இல்லை, சரிபார்ப்பு மட்டும்",
+    savedDailyConfirm: "உங்கள் தினசரி மருந்துகளில் சேமிக்கப்பட்டது! அடுத்த முறை புதிய மருந்துகள் தானாகச் சரிபார்க்கப்படும்.",
     crossAlertTitle: "மருந்துச்சீட்டுகளுக்கு இடையேயான எச்சரிக்கை (புதிய vs தொடர் மருந்துகள்)",
-    crossAlertSubtitle: "இன்றைய புதிய மருந்து உங்கள் தொடர் நோயாளி ஐடி பட்டியலில் உள்ள மருந்துடன் முரண்படுகிறது:",
+    crossAlertSubtitle: "இன்றைய புதிய மருந்து உங்கள் தொடர் தினசரி மருந்துப் பட்டியலுடன் முரண்படுகிறது:",
     crossInterDesc: "புதிய மருந்து ({newM}) உங்கள் தொடர் மருந்து ({oldM}) உடன் முரண்படுகிறது. எடுப்பதற்கு முன் மருத்துவரைக் கேளுங்கள்.",
     crossDupDesc: "புதிய மருந்து ({newM}) மற்றும் உங்கள் தொடர் மருந்து ({oldM}) இரண்டிலும் ஒரே மூலப்பொருள் ({ing}) உள்ளது.",
     crossBadge: "புதிய vs தொடர்",
@@ -782,7 +835,9 @@ const UI_TRANSLATIONS = {
 const state = {
   medicines: [],
   nextId: 1,
-  patient: null,
+  localCabinet: { active_meds: [], stopped_meds: [] }, // Zero-Login auto-cabinet
+  patient: null, // Optional Cloud Neo4j sync: { id, pin, profile }
+  pendingDailySaveMeds: [],
   lastCrossAlerts: [],
   lastCheckOngoingNames: [],
   lastCheckNewNames: [],
@@ -811,7 +866,8 @@ const largeTextBtn = document.getElementById("largeTextBtn");
 const hearGuideBtn = document.getElementById("hearGuideBtn");
 const stopGlobalAudioBtn = document.getElementById("stopGlobalAudioBtn");
 
-// Patient ID DOM references
+// Cabinet & Cloud Sync DOM references
+const cloudSyncDetails = document.getElementById("cloudSyncDetails");
 const patientLoggedOutView = document.getElementById("patientLoggedOutView");
 const patientLoggedInView = document.getElementById("patientLoggedInView");
 const activePatientIdBadge = document.getElementById("activePatientIdBadge");
@@ -828,10 +884,23 @@ const stoppedMedsDetails = document.getElementById("stoppedMedsDetails");
 const stoppedMedsList = document.getElementById("stoppedMedsList");
 const saveNewMedsBtn = document.getElementById("saveNewMedsBtn");
 const syncProfileBtn = document.getElementById("syncProfileBtn");
+const showQrCardBtn = document.getElementById("showQrCardBtn");
+const whatsappMagicLink = document.getElementById("whatsappMagicLink");
+const qrCardBox = document.getElementById("qrCardBox");
+const patientQrCode = document.getElementById("patientQrCode");
+const qrCardPidTitle = document.getElementById("qrCardPidTitle");
+const printQrBtn = document.getElementById("printQrBtn");
 const copyPatientCardBtn = document.getElementById("copyPatientCardBtn");
 const logoutPatientBtn = document.getElementById("logoutPatientBtn");
 const deletePatientBtn = document.getElementById("deletePatientBtn");
 const patientStatus = document.getElementById("patientStatus");
+
+// One-Tap Layman Save-Daily Prompt DOM
+const saveDailyPrompt = document.getElementById("saveDailyPrompt");
+const saveDailyMedsPreview = document.getElementById("saveDailyMedsPreview");
+const hearSaveDailyBtn = document.getElementById("hearSaveDailyBtn");
+const saveDailyYesBtn = document.getElementById("saveDailyYesBtn");
+const saveDailyNoBtn = document.getElementById("saveDailyNoBtn");
 
 const historyBar = document.getElementById("historyBar");
 const historyItems = document.getElementById("historyItems");
@@ -948,30 +1017,139 @@ function setStatus(el, message, isError = false) {
   el.classList.toggle("status-error", isError);
 }
 
+// ---------------- ZERO-LOGIN LOCAL CABINET + UNIFIED ONGOING MEDS ----------------
+
+function loadLocalCabinet() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.localCabinet);
+    if (!raw) return { active_meds: [], stopped_meds: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      active_meds: Array.isArray(parsed.active_meds) ? parsed.active_meds : [],
+      stopped_meds: Array.isArray(parsed.stopped_meds) ? parsed.stopped_meds : [],
+    };
+  } catch (_) {
+    return { active_meds: [], stopped_meds: [] };
+  }
+}
+
+function persistLocalCabinet() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.localCabinet, JSON.stringify(state.localCabinet));
+  } catch (_) {}
+}
+
+function getActiveOngoingMeds() {
+  if (state.patient?.profile?.active_meds) {
+    return state.patient.profile.active_meds;
+  }
+  return state.localCabinet.active_meds || [];
+}
+
+function getStoppedOngoingMeds() {
+  if (state.patient?.profile?.stopped_meds) {
+    return state.patient.profile.stopped_meds;
+  }
+  return state.localCabinet.stopped_meds || [];
+}
+
+function addMedsToLocalCabinet(items) {
+  const existing = new Set(
+    state.localCabinet.active_meds.map((m) => m.name.trim().toLowerCase())
+  );
+  items.forEach((m) => {
+    const clean = (m.name || "").trim();
+    if (!clean || existing.has(clean.toLowerCase())) return;
+    existing.add(clean.toLowerCase());
+    state.localCabinet.active_meds.unshift({
+      med_id: `loc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: clean,
+      dosage: m.dosage || "",
+      frequency: m.frequency || "",
+      status: "active",
+    });
+  });
+  persistLocalCabinet();
+  renderPatientCabinet();
+}
+
+function stopLocalCabinetMed(medId) {
+  const idx = state.localCabinet.active_meds.findIndex((m) => m.med_id === medId);
+  if (idx === -1) return;
+  const [removed] = state.localCabinet.active_meds.splice(idx, 1);
+  removed.status = "stopped";
+  state.localCabinet.stopped_meds = [removed, ...state.localCabinet.stopped_meds].slice(0, 20);
+  persistLocalCabinet();
+  renderPatientCabinet();
+  setStatus(patientStatus, t("patientStoppedMsg"));
+}
+
 function updateVerifyButtonState() {
   const hasNew = state.medicines.some((m) => m.name.trim());
-  const hasOngoing = Boolean(state.patient?.profile?.active_meds?.length);
+  const hasOngoing = getActiveOngoingMeds().length > 0;
   verifyBtn.disabled = state.isVerifying || (!hasNew && !hasOngoing);
 }
 
-// ---------------- PATIENT ID & ONGOING MEDICATION CABINET ----------------
+// ---------------- MAGIC LINK & CLIENT-SIDE QR WALLET CARD ----------------
+
+function buildMagicLinkUrl(pid, pin) {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}#rx=${encodeURIComponent(pid)}&k=${encodeURIComponent(pin)}`;
+}
+
+function updateMagicShareLinks() {
+  if (!state.patient) return;
+  const magicUrl = buildMagicLinkUrl(state.patient.id, state.patient.pin);
+  const msg = `Prescription Safety Check — 1-Tap Medicine Cabinet (${state.patient.id}):\n${magicUrl}\n(Tap this link to open ongoing daily medicines automatically without typing.)`;
+  whatsappMagicLink.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  qrCardPidTitle.textContent = `Patient ID: ${state.patient.id}`;
+
+  // Render QR code 100% locally inside browser (PIN never sent to external servers)
+  patientQrCode.innerHTML = "";
+  if (typeof QRCode !== "undefined") {
+    new QRCode(patientQrCode, {
+      text: magicUrl,
+      width: 170,
+      height: 170,
+      colorDark: "#0f172a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  } else {
+    patientQrCode.innerHTML = `<p class="empty-note">QR library offline — use 1-Tap WhatsApp Link.</p>`;
+  }
+}
+
+showQrCardBtn.addEventListener("click", () => {
+  if (!state.patient) return;
+  qrCardBox.classList.toggle("hidden");
+  if (!qrCardBox.classList.contains("hidden")) {
+    updateMagicShareLinks();
+  }
+});
+
+printQrBtn.addEventListener("click", () => window.print());
+
+// ---------------- PATIENT CABINET RENDER & CLOUD SYNC ----------------
 
 function renderPatientCabinet() {
-  if (!state.patient) {
+  const active = getActiveOngoingMeds();
+  const stopped = getStoppedOngoingMeds();
+
+  if (state.patient) {
+    patientLoggedOutView.classList.add("hidden");
+    patientLoggedInView.classList.remove("hidden");
+    activePatientIdBadge.textContent = `☁️ ID: ${state.patient.id}`;
+    activePatientIdBadge.classList.remove("mode-local");
+    updateMagicShareLinks();
+  } else {
     patientLoggedOutView.classList.remove("hidden");
     patientLoggedInView.classList.add("hidden");
-    activePatientIdBadge.classList.add("hidden");
-    updateVerifyButtonState();
-    return;
+    qrCardBox.classList.add("hidden");
+    activePatientIdBadge.textContent = t("localModeBadge");
+    activePatientIdBadge.classList.add("mode-local");
   }
 
-  const profile = state.patient.profile;
-  patientLoggedOutView.classList.add("hidden");
-  patientLoggedInView.classList.remove("hidden");
-  activePatientIdBadge.textContent = `ID: ${profile.patient_id}`;
-  activePatientIdBadge.classList.remove("hidden");
-
-  const active = profile.active_meds || [];
   if (!active.length) {
     ongoingMedsList.innerHTML = `<p class="empty-note">${escapeHtml(t("noOngoingMeds"))}</p>`;
   } else {
@@ -986,13 +1164,18 @@ function renderPatientCabinet() {
       stopBtn.type = "button";
       stopBtn.className = "ongoing-stop-btn";
       stopBtn.textContent = t("markStoppedBtn");
-      stopBtn.addEventListener("click", () => stopOngoingMedicine(med.med_id));
+      stopBtn.addEventListener("click", () => {
+        if (state.patient) {
+          stopOngoingMedicine(med.med_id);
+        } else {
+          stopLocalCabinetMed(med.med_id);
+        }
+      });
       pill.appendChild(stopBtn);
       ongoingMedsList.appendChild(pill);
     });
   }
 
-  const stopped = profile.stopped_meds || [];
   if (stopped.length) {
     stoppedMedsDetails.classList.remove("hidden");
     stoppedMedsList.innerHTML = stopped
@@ -1044,9 +1227,17 @@ createPatientSubmitBtn.addEventListener("click", async () => {
 
   createPatientSubmitBtn.disabled = true;
   try {
-    const initialMeds = state.medicines
-      .filter((m) => m.name.trim())
-      .map((m) => ({ name: m.name.trim(), dosage: m.dosage || "", frequency: m.frequency || "" }));
+    // Carry over both any saved local daily meds and any Step 2 meds
+    const combinedInitial = [
+      ...(state.localCabinet.active_meds || []).map((m) => ({
+        name: m.name,
+        dosage: m.dosage || "",
+        frequency: m.frequency || "",
+      })),
+      ...state.medicines
+        .filter((m) => m.name.trim())
+        .map((m) => ({ name: m.name.trim(), dosage: m.dosage || "", frequency: m.frequency || "" })),
+    ];
 
     const res = await fetch("/api/patients", {
       method: "POST",
@@ -1057,7 +1248,7 @@ createPatientSubmitBtn.addEventListener("click", async () => {
         language: languageSelect.value || "en",
         allergies: getSelectedProfileValues("allergy"),
         conditions: getSelectedProfileValues("condition"),
-        initial_meds: initialMeds,
+        initial_meds: combinedInitial,
       }),
     });
     const data = await res.json();
@@ -1067,6 +1258,7 @@ createPatientSubmitBtn.addEventListener("click", async () => {
     newPatientPinInput.value = "";
     patientConsentCheck.checked = false;
     createPatientForm.classList.add("hidden");
+    cloudSyncDetails.open = true;
     applyLoadedProfileToUi(data.profile);
     setStatus(patientStatus, t("patientCreatedMsg").replace("{id}", data.profile.patient_id));
   } catch (err) {
@@ -1076,30 +1268,24 @@ createPatientSubmitBtn.addEventListener("click", async () => {
   }
 });
 
-loadPatientBtn.addEventListener("click", async () => {
-  const pid = patientIdInput.value.trim().toUpperCase();
-  const pin = patientPinInput.value.trim();
-  if (!pid || !pin) {
-    setStatus(patientStatus, "Enter both Patient ID and PIN.", true);
-    return;
-  }
-
+async function loginWithPatientCredentials(pid, pin, { fromMagicLink = false } = {}) {
   loadPatientBtn.disabled = true;
   try {
     const res = await fetch("/api/patients/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ patient_id: pid, pin }),
+      body: JSON.stringify({ patient_id: pid.trim().toUpperCase(), pin: pin.trim() }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Invalid Patient ID or PIN.");
 
-    state.patient = { id: data.profile.patient_id, pin, profile: data.profile };
+    state.patient = { id: data.profile.patient_id, pin: pin.trim(), profile: data.profile };
     patientPinInput.value = "";
     applyLoadedProfileToUi(data.profile);
+    const key = fromMagicLink ? "magicLinkLoadedMsg" : "patientLoadedMsg";
     setStatus(
       patientStatus,
-      t("patientLoadedMsg")
+      t(key)
         .replace("{id}", data.profile.patient_id)
         .replace("{n}", (data.profile.active_meds || []).length)
     );
@@ -1108,6 +1294,16 @@ loadPatientBtn.addEventListener("click", async () => {
   } finally {
     loadPatientBtn.disabled = false;
   }
+}
+
+loadPatientBtn.addEventListener("click", () => {
+  const pid = patientIdInput.value.trim().toUpperCase();
+  const pin = patientPinInput.value.trim();
+  if (!pid || !pin) {
+    setStatus(patientStatus, "Enter both Patient ID and PIN.", true);
+    return;
+  }
+  loginWithPatientCredentials(pid, pin);
 });
 
 async function syncPatientChanges({ addMeds = [], stopMedIds = [], successMsgKey = "patientSyncedMsg" }) {
@@ -1204,6 +1400,50 @@ deletePatientBtn.addEventListener("click", async () => {
   } catch (err) {
     setStatus(patientStatus, err.message, true);
   }
+});
+
+// ---------------- ONE-TAP LAYMAN "SAVE AS DAILY MEDICINE?" PROMPT ----------------
+
+function maybeShowSaveDailyPrompt(newItems) {
+  const activeNames = new Set(getActiveOngoingMeds().map((m) => m.name.trim().toLowerCase()));
+  const unsavedNew = (newItems || []).filter((m) => !activeNames.has(m.name.trim().toLowerCase()));
+  state.pendingDailySaveMeds = unsavedNew;
+
+  if (!unsavedNew.length) {
+    saveDailyPrompt.classList.add("hidden");
+    return;
+  }
+
+  saveDailyMedsPreview.textContent = unsavedNew.map((m) => `💊 ${m.name}`).join(" · ");
+  saveDailyPrompt.classList.remove("hidden");
+}
+
+hearSaveDailyBtn.addEventListener("click", () => {
+  speakAudioText(t("saveDailySpeech"), languageSelect.value || "en", { isResultBanner: false });
+});
+
+saveDailyYesBtn.addEventListener("click", async () => {
+  const medsToSave = state.pendingDailySaveMeds || [];
+  if (!medsToSave.length) {
+    saveDailyPrompt.classList.add("hidden");
+    return;
+  }
+
+  if (state.patient) {
+    await syncPatientChanges({ addMeds: medsToSave, successMsgKey: "savedDailyConfirm" });
+  } else {
+    addMedsToLocalCabinet(medsToSave);
+    setStatus(patientStatus, t("savedDailyConfirm"));
+  }
+
+  state.pendingDailySaveMeds = [];
+  saveDailyPrompt.classList.add("hidden");
+  speakAudioText(t("savedDailyConfirm"), languageSelect.value || "en", { isResultBanner: false });
+});
+
+saveDailyNoBtn.addEventListener("click", () => {
+  state.pendingDailySaveMeds = [];
+  saveDailyPrompt.classList.add("hidden");
 });
 
 // ---------------- ACCESSIBILITY MODES (AUTO-VOICE + LARGE TEXT) ----------------
@@ -1352,8 +1592,7 @@ languageSelect.addEventListener("change", () => {
   } catch (_) {}
   applyUiLanguage();
   const hasAny =
-    state.medicines.some((m) => m.name.trim()) ||
-    Boolean(state.patient?.profile?.active_meds?.length);
+    state.medicines.some((m) => m.name.trim()) || getActiveOngoingMeds().length > 0;
   if (
     state.lastResponse &&
     hasAny &&
@@ -1769,12 +2008,14 @@ clearAllBtn.addEventListener("click", () => {
   state.lastResponse = null;
   state.lastLatencyMs = null;
   state.lastCrossAlerts = [];
+  state.pendingDailySaveMeds = [];
   state.voiceStatusKey = null;
   document.querySelectorAll('input[name="allergy"], input[name="condition"]').forEach((cb) => {
     cb.checked = false;
   });
   renderChips();
   resultsSection.classList.add("hidden");
+  saveDailyPrompt.classList.add("hidden");
   setStatus(voiceStatus, "");
   setStatus(profileVoiceStatus, "");
   setStatus(verifyStatus, "");
@@ -1901,7 +2142,7 @@ async function runSafetyCheck({ scrollToResults = true } = {}) {
     .filter((m) => m.name.trim())
     .map((m) => ({ name: m.name.trim(), dosage: m.dosage || "", frequency: m.frequency || "" }));
 
-  const ongoingItems = (state.patient?.profile?.active_meds || []).map((m) => ({
+  const ongoingItems = getActiveOngoingMeds().map((m) => ({
     name: m.name.trim(),
     dosage: m.dosage || "",
     frequency: m.frequency || "",
@@ -1960,6 +2201,7 @@ async function runSafetyCheck({ scrollToResults = true } = {}) {
       saveToHistory({ medicines: newItems, allergies, conditions });
     }
     renderDashboard(data, latencyMs);
+    maybeShowSaveDailyPrompt(newItems);
     setStatus(verifyStatus, "");
     if (state.devMode) loadMetrics();
     if (scrollToResults) {
@@ -2680,7 +2922,10 @@ if ("speechSynthesis" in window) {
   window.speechSynthesis.getVoices();
 }
 
-// Restore persisted accessibility preferences, language, and last Patient ID hint
+// ---------------- STARTUP INITIALIZATION & MAGIC LINK AUTO-LOGIN ----------------
+
+state.localCabinet = loadLocalCabinet();
+
 try {
   state.largeText = localStorage.getItem(STORAGE_KEYS.largeText) === "1";
   state.autoVoice = localStorage.getItem(STORAGE_KEYS.autoVoice) === "1";
@@ -2697,3 +2942,20 @@ try {
 applyUiLanguage();
 applyDevModeVisibility();
 renderHistoryBar();
+
+// Auto-unlock profile if opened via a 1-Tap WhatsApp Magic Link or QR Card (#rx=...&k=...)
+(function handleMagicHashLogin() {
+  const hash = window.location.hash || "";
+  if (!hash.startsWith("#")) return;
+  const params = new URLSearchParams(hash.slice(1));
+  const rx = params.get("rx");
+  const k = params.get("k");
+  if (rx && k) {
+    // Strip PIN from address bar immediately for privacy
+    try {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch (_) {}
+    patientIdInput.value = rx.toUpperCase();
+    loginWithPatientCredentials(rx, k, { fromMagicLink: true });
+  }
+})();

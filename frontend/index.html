@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prescription Safety Check</title>
-  <link rel="stylesheet" href="/static/styles.css?v=5" />
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
 </head>
 <body>
   <header class="topbar no-print">
@@ -42,102 +42,124 @@
       </button>
     </section>
 
-    <!-- UNIQUE PATIENT ID & ONGOING MEDICATION TRACKER (NEO4J GRAPH) -->
+    <!-- ZERO-LOGIN ONGOING MEDICATION CABINET + COLLAPSIBLE CLOUD / PHARMACY SYNC -->
     <section id="patientCard" class="card patient-card no-print">
       <div class="panel-top-row">
         <div>
-          <h3><span aria-hidden="true">🪪</span> <span data-i18n="patientTitle">Patient ID &amp; Ongoing Medication Tracker</span></h3>
-          <p class="hint" data-i18n="patientSubtitle">Track ongoing daily medicines across doctor visits to catch cross-prescription conflicts (pseudonymous ID — no name or phone stored).</p>
+          <h3><span aria-hidden="true">💊</span> <span data-i18n="dailyCabinetTitle">My Ongoing Daily Medicines</span></h3>
+          <p class="hint" data-i18n="dailyCabinetSubtitle">Checked automatically against every new prescription — no login or PIN needed on this phone.</p>
         </div>
-        <span id="activePatientIdBadge" class="patient-id-badge hidden"></span>
+        <span id="activePatientIdBadge" class="patient-id-badge mode-local" data-i18n="localModeBadge">📱 Saved on This Phone</span>
       </div>
 
-      <!-- LOGGED OUT VIEW -->
-      <div id="patientLoggedOutView">
-        <div class="patient-inline-row">
-          <input
-            id="patientIdInput"
-            type="text"
-            class="patient-input"
-            data-i18n-placeholder="patientIdPlaceholder"
-            placeholder="Patient ID (e.g. RX-4829-K)"
-            autocomplete="off"
-          />
-          <input
-            id="patientPinInput"
-            type="password"
-            inputmode="numeric"
-            maxlength="6"
-            class="patient-pin-input"
-            data-i18n-placeholder="pinPlaceholder"
-            placeholder="4-digit PIN"
-            autocomplete="off"
-          />
-          <button id="loadPatientBtn" type="button" class="btn btn-primary">
-            <span aria-hidden="true">🔓</span> <span data-i18n="loadPatientBtn">Load Profile</span>
-          </button>
-          <button id="toggleCreatePatientBtn" type="button" class="btn btn-secondary">
-            <span aria-hidden="true">✨</span> <span data-i18n="newPatientBtn">Create New Patient ID</span>
-          </button>
-        </div>
+      <!-- ALWAYS-VISIBLE ONGOING CABINET (WORKS WITH ZERO LOGIN OR CLOUD SYNC) -->
+      <div class="cabinet-box">
+        <div id="ongoingMedsList" class="ongoing-meds-list"></div>
 
-        <div id="createPatientForm" class="create-patient-box hidden">
-          <div class="patient-inline-row">
-            <input
-              id="newPatientPinInput"
-              type="password"
-              inputmode="numeric"
-              maxlength="6"
-              class="patient-pin-input"
-              data-i18n-placeholder="choosePinPlaceholder"
-              placeholder="Choose 4–6 digit PIN"
-              autocomplete="new-password"
-            />
-            <button id="createPatientSubmitBtn" type="button" class="btn btn-primary">
-              <span aria-hidden="true">✅</span> <span data-i18n="confirmCreateBtn">Generate My Patient ID</span>
-            </button>
+        <details id="stoppedMedsDetails" class="stopped-details hidden">
+          <summary data-i18n="stoppedMedsSummary">Completed / Stopped Medicines History</summary>
+          <div id="stoppedMedsList" class="stopped-meds-list"></div>
+        </details>
+      </div>
+
+      <!-- COLLAPSIBLE CLOUD / PHARMACY ID DRAWER (TUCKED AWAY FOR LAYMAN SIMPLICITY) -->
+      <details id="cloudSyncDetails" class="cloud-drawer">
+        <summary data-i18n="cloudDrawerSummary">🪪 Optional: Sync Across Phones / Pharmacy Patient ID &amp; QR Card</summary>
+
+        <div class="cloud-drawer-body">
+          <!-- LOGGED OUT VIEW -->
+          <div id="patientLoggedOutView">
+            <p class="hint" data-i18n="patientSubtitle">Create a pseudonymous Patient ID (no name or phone stored) to carry your medicine list via QR card or WhatsApp Magic Link.</p>
+            <div class="patient-inline-row">
+              <input
+                id="patientIdInput"
+                type="text"
+                class="patient-input"
+                data-i18n-placeholder="patientIdPlaceholder"
+                placeholder="Patient ID (e.g. RX-4829-K)"
+                autocomplete="off"
+              />
+              <input
+                id="patientPinInput"
+                type="password"
+                inputmode="numeric"
+                maxlength="6"
+                class="patient-pin-input"
+                data-i18n-placeholder="pinPlaceholder"
+                placeholder="4-digit PIN"
+                autocomplete="off"
+              />
+              <button id="loadPatientBtn" type="button" class="btn btn-primary">
+                <span aria-hidden="true">🔓</span> <span data-i18n="loadPatientBtn">Load Profile</span>
+              </button>
+              <button id="toggleCreatePatientBtn" type="button" class="btn btn-secondary">
+                <span aria-hidden="true">✨</span> <span data-i18n="newPatientBtn">Create New Patient ID</span>
+              </button>
+            </div>
+
+            <div id="createPatientForm" class="create-patient-box hidden">
+              <div class="patient-inline-row">
+                <input
+                  id="newPatientPinInput"
+                  type="password"
+                  inputmode="numeric"
+                  maxlength="6"
+                  class="patient-pin-input"
+                  data-i18n-placeholder="choosePinPlaceholder"
+                  placeholder="Choose 4–6 digit PIN"
+                  autocomplete="new-password"
+                />
+                <button id="createPatientSubmitBtn" type="button" class="btn btn-primary">
+                  <span aria-hidden="true">✅</span> <span data-i18n="confirmCreateBtn">Generate My Patient ID</span>
+                </button>
+              </div>
+              <label class="consent-label">
+                <input id="patientConsentCheck" type="checkbox" />
+                <span data-i18n="consentText">I understand only a random Patient ID, language, allergies, health conditions, and medicine list are stored (no name or phone number), and I can delete this profile anytime.</span>
+              </label>
+            </div>
           </div>
-          <label class="consent-label">
-            <input id="patientConsentCheck" type="checkbox" />
-            <span data-i18n="consentText">I understand only a random Patient ID, language, allergies, health conditions, and medicine list are stored (no name or phone number), and I can delete this profile anytime.</span>
-          </label>
-        </div>
-      </div>
 
-      <!-- LOGGED IN VIEW -->
-      <div id="patientLoggedInView" class="hidden">
-        <div class="cabinet-box">
-          <div class="cabinet-head">
-            <strong data-i18n="ongoingMedsTitle">💊 Ongoing Active Medicines (Checked Automatically Against New Prescriptions)</strong>
-            <div class="btn-row" style="margin-top:0;">
+          <!-- LOGGED IN VIEW -->
+          <div id="patientLoggedInView" class="hidden">
+            <div class="btn-row">
               <button id="saveNewMedsBtn" type="button" class="btn btn-small btn-primary">
                 <span aria-hidden="true">➕</span> <span data-i18n="saveNewMedsBtn">Save Step 2 Meds to Ongoing</span>
               </button>
               <button id="syncProfileBtn" type="button" class="btn btn-small btn-secondary">
                 <span aria-hidden="true">💾</span> <span data-i18n="syncProfileBtn">Save Allergies &amp; Language</span>
               </button>
+              <button id="showQrCardBtn" type="button" class="btn btn-small btn-secondary">
+                <span aria-hidden="true">📱</span> <span data-i18n="showQrCardBtn">Show QR Card</span>
+              </button>
+              <a id="whatsappMagicLink" class="btn btn-small btn-whatsapp" target="_blank" rel="noopener">
+                <span aria-hidden="true">📲</span> <span data-i18n="whatsappMagicBtn">Send 1-Tap WhatsApp Link</span>
+              </a>
+              <button id="copyPatientCardBtn" type="button" class="btn btn-small btn-secondary">
+                <span aria-hidden="true">📋</span> <span data-i18n="copyCardBtn">Copy Patient ID Card</span>
+              </button>
+              <button id="logoutPatientBtn" type="button" class="btn btn-small btn-ghost">
+                <span aria-hidden="true">🔒</span> <span data-i18n="lockProfileBtn">Lock / Switch ID</span>
+              </button>
+              <button id="deletePatientBtn" type="button" class="btn btn-small btn-danger-outline">
+                <span aria-hidden="true">🗑️</span> <span data-i18n="deleteProfileBtn">Delete Profile Permanently</span>
+              </button>
+            </div>
+
+            <!-- CLIENT-SIDE PRINTABLE QR WALLET CARD -->
+            <div id="qrCardBox" class="qr-card-box hidden">
+              <div id="patientQrCode" class="qr-canvas-wrap"></div>
+              <div class="qr-card-info">
+                <strong id="qrCardPidTitle"></strong>
+                <p class="hint" data-i18n="qrCardNote">Scan this QR card at any pharmacy or tap the WhatsApp link to open your ongoing medicines in 1 second — no typing or PIN memorization needed.</p>
+                <button id="printQrBtn" type="button" class="btn btn-small btn-secondary">
+                  <span aria-hidden="true">🖨️</span> <span data-i18n="printQrBtn">Print Wallet QR Card</span>
+                </button>
+              </div>
             </div>
           </div>
-          <div id="ongoingMedsList" class="ongoing-meds-list"></div>
-
-          <details id="stoppedMedsDetails" class="stopped-details hidden">
-            <summary data-i18n="stoppedMedsSummary">Completed / Stopped Medicines History</summary>
-            <div id="stoppedMedsList" class="stopped-meds-list"></div>
-          </details>
         </div>
-
-        <div class="btn-row">
-          <button id="copyPatientCardBtn" type="button" class="btn btn-small btn-secondary">
-            <span aria-hidden="true">📋</span> <span data-i18n="copyCardBtn">Copy Patient ID Card</span>
-          </button>
-          <button id="logoutPatientBtn" type="button" class="btn btn-small btn-ghost">
-            <span aria-hidden="true">🔒</span> <span data-i18n="lockProfileBtn">Lock / Switch ID</span>
-          </button>
-          <button id="deletePatientBtn" type="button" class="btn btn-small btn-danger-outline">
-            <span aria-hidden="true">🗑️</span> <span data-i18n="deleteProfileBtn">Delete Profile Permanently</span>
-          </button>
-        </div>
-      </div>
+      </details>
 
       <p id="patientStatus" class="status-text"></p>
     </section>
@@ -315,10 +337,31 @@
         <div id="summaryMetrics" class="metrics-row"></div>
       </div>
 
+      <!-- ONE-TAP LAYMAN PROMPT: SAVE AS DAILY MEDICINE? -->
+      <div id="saveDailyPrompt" class="card save-daily-prompt hidden no-print">
+        <div class="save-daily-head">
+          <div>
+            <strong id="saveDailyQuestionText" data-i18n="saveDailyQuestion">Are you going to take these medicines every day?</strong>
+            <div id="saveDailyMedsPreview" class="hint-inline"></div>
+          </div>
+          <button id="hearSaveDailyBtn" type="button" class="btn btn-small btn-secondary">
+            <span aria-hidden="true">🔊</span> <span data-i18n="saveDailyHearBtn">Hear Question</span>
+          </button>
+        </div>
+        <div class="btn-row">
+          <button id="saveDailyYesBtn" type="button" class="btn btn-thumb-yes">
+            <span class="icon-lg" aria-hidden="true">👍</span> <span data-i18n="saveDailyYes">Yes, Save as Daily Medicine</span>
+          </button>
+          <button id="saveDailyNoBtn" type="button" class="btn btn-thumb-no">
+            <span class="icon-lg" aria-hidden="true">👎</span> <span data-i18n="saveDailyNo">No, Just Checking</span>
+          </button>
+        </div>
+      </div>
+
       <!-- CROSS-PRESCRIPTION CONFLICTS (NEW VS ONGOING MEDICINES) -->
       <div id="crossAlertCard" class="card cross-alert-card hidden">
         <h3><span aria-hidden="true">🔄</span> <span data-i18n="crossAlertTitle">Cross-Prescription Conflict (New vs. Ongoing Medicines)</span></h3>
-        <p class="hint" data-i18n="crossAlertSubtitle">Today's new prescription conflicts with medicine(s) already saved in your ongoing Patient ID cabinet:</p>
+        <p class="hint" data-i18n="crossAlertSubtitle">Today's new prescription conflicts with medicine(s) already saved in your ongoing daily cabinet:</p>
         <div id="crossAlertList" class="stack"></div>
       </div>
 
@@ -435,6 +478,8 @@
     </footer>
   </main>
 
-  <script src="/static/app.js?v=5"></script>
+  <!-- Client-side QR generator (PIN stays 100% inside this browser, never sent to any QR API) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="/static/app.js?v=6" defer></script>
 </body>
 </html>
