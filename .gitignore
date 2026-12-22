@@ -1,9 +1,11 @@
-.venv/
+.git
+.gitignore
 .env
+.venv
 __pycache__/
 *.pyc
-data/raw/*.csv
-*.sqlite
-*.db
-node_modules/
-dist/
+*.pyo
+.pytest_cache/
+reports/
+data/raw/
+tests/

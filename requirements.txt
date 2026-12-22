@@ -6,3 +6,9 @@ python-dotenv
 neo4j
 certifi
 google-genai
+python-multipart
+pillow
+edge-tts
+gTTS
+pytest
+pytest-asyncio

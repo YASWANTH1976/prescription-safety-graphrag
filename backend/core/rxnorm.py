@@ -120,13 +120,30 @@ async def resolve_medicine(client: httpx.AsyncClient, raw_name: str) -> dict:
     match_method = None
     needs_confirmation = False
 
-    # 1) Try exact normalized lookup first
+    # 1a) Try exact normalized lookup first
     res = await client.get(f"{RXNORM_BASE}/rxcui.json", params={"name": lookup_term, "search": 2})
     if res.status_code == 200:
         ids = res.json().get("idGroup", {}).get("rxnormId") or []
         if ids:
             rxcui = ids[0]
             match_method = "exact"
+
+    # 1b) If generic+strength missed (e.g. 'pantoprazole 40'), try exact lookup on the
+    #     strength-stripped base before fuzzy matching. Combo drugs like 'ecosprin av 75'
+    #     still miss exact lookup and safely go to manual review.
+    if not rxcui and not alias_used:
+        base_term = _DOSAGE_SUFFIX_RE.sub("", lookup_term).strip()
+        if base_term and base_term != lookup_term:
+            res = await client.get(
+                f"{RXNORM_BASE}/rxcui.json",
+                params={"name": base_term, "search": 2},
+            )
+            if res.status_code == 200:
+                ids = res.json().get("idGroup", {}).get("rxnormId") or []
+                if ids:
+                    rxcui = ids[0]
+                    match_method = "exact"
+                    alias_used = f"{cleaned} -> {base_term}"
 
     # 2) Fallback: approximate spelling match (useful for OCR / voice typos)
     if not rxcui:
@@ -220,7 +237,7 @@ def detect_duplicate_salts(normalized_drugs: list[dict]) -> list[dict]:
 if __name__ == "__main__":
     async def _demo():
         async with httpx.AsyncClient(timeout=12.0) as client:
-            samples = ["Ecosprin 75", "డోలో 650", "डोलो 650", "டோலோ 650"]
+            samples = ["Pan 40", "Pantoprazole 40", "Ecosprin AV 75", "డోలో 650"]
             results = await asyncio.gather(*(resolve_medicine(client, s) for s in samples))
             print(json.dumps(results, indent=2, ensure_ascii=False))
 
