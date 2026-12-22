@@ -8,15 +8,79 @@ const LANG_LOCALE = {
 const STORAGE_KEYS = {
   history: "rx_safety_recent_checks_v1",
   largeText: "rx_safety_large_text_v1",
+  autoVoice: "rx_safety_auto_voice_v1",
+  language: "rx_safety_language_v1",
 };
+
+// Multilingual deterministic keyword matcher so non-literate users can SPEAK their allergies/conditions
+const PROFILE_VOICE_KEYWORDS = [
+  {
+    group: "allergy",
+    value: "aspirin_nsaid",
+    labelKey: "allergyAspirin",
+    words: ["aspirin", "nsaid", "ecosprin", "disprin", "ibuprofen", "brufen", "painkiller", "एस्पिरिन", "इकोस्प्रिन", "आइबुप्रोफेन", "ఆస్పిరిన్", "ఎకోస్ప్రిన్", "ஆஸ்பிரின்"],
+  },
+  {
+    group: "allergy",
+    value: "penicillin",
+    labelKey: "allergyPenicillin",
+    words: ["penicillin", "amoxicillin", "augmentin", "पेनिसिलिन", "పెన్సిలిన్", "பெனிசிலின்"],
+  },
+  {
+    group: "allergy",
+    value: "sulfa",
+    labelKey: "allergySulfa",
+    words: ["sulfa", "सल्फा", "సల్ఫా", "சல்ஃபா", "சல்பா"],
+  },
+  {
+    group: "allergy",
+    value: "acetaminophen",
+    labelKey: "allergyParacetamol",
+    words: ["paracetamol", "acetaminophen", "dolo", "crocin", "पैरासिटामोल", "पारासिटामोल", "डोलो", "పారాసెటమాల్", "డోలో", "பாராசிட்டமால்", "டோலோ"],
+  },
+  {
+    group: "condition",
+    value: "pregnancy",
+    labelKey: "condPregnancy",
+    words: ["pregnant", "pregnancy", "garbh", "गर्भ", "गर्भावस्था", "प्रेग्नेंट", "గర్భం", "గర్భధారణ", "గర్భవతి", "ప్రెగ్నెంట్", "கர்ப்பம்", "கர்ப்பிணி", "பிரக்னன்ட்"],
+  },
+  {
+    group: "condition",
+    value: "gi_ulcer_bleed",
+    labelKey: "condUlcer",
+    words: ["ulcer", "bleeding", "bleed", "stomach", "gastric", "अल्सर", "पेट", "रक्तस्राव", "खून", "అల్సర్", "కడుపు", "రక్తస్రావం", "పుండు", "வயிற்று", "புண்", "அல்சர்", "இரத்தக்கசிவு"],
+  },
+  {
+    group: "condition",
+    value: "kidney_disease",
+    labelKey: "condKidney",
+    words: ["kidney", "renal", "dialysis", "किडनी", "गुर्दे", "గుర్దా", "కిడ్నీ", "మూత్రపిండ", "சிறுநீரகம்", "சிறுநீரக", "கிட்னி"],
+  },
+  {
+    group: "condition",
+    value: "liver_disease",
+    labelKey: "condLiver",
+    words: ["liver", "jaundice", "cirrhosis", "लिवर", "जिगर", "पीलिया", "కాలేయం", "కాలేయ", "లివర్", "కామెర్లు", "கல்லீரல்", "லிவர்", "மஞ்சள் காமாலை"],
+  },
+  {
+    group: "condition",
+    value: "asthma",
+    labelKey: "condAsthma",
+    words: ["asthma", "breathing", "wheezing", "inhaler", "अस्थमा", "दमा", "सांस", "ఆస్తమా", "ఉబ్బసం", "శ్వాస", "ஆஸ்துமா", "மூச்சு", "இளைப்பு"],
+  },
+];
 
 const UI_TRANSLATIONS = {
   en: {
     appTitle: "Prescription Safety Check",
     appSubtitle: "Check medicine conflicts, duplicate salts, and daily pill timing in your language",
     langLabel: "Choose Language",
+    autoVoiceOff: "🔊 Auto-Voice: OFF",
+    autoVoiceOn: "🔊 Auto-Voice: ON",
     largeTextBtn: "A+ Large Text",
     normalTextBtn: "A- Normal Text",
+    hearGuideBtn: "Tap Here to Hear Instructions",
+    guideSpeech: "Welcome. Step 1: Take a photo of your prescription or medicine strip using the camera button, or tap the microphone to speak medicine names. Step 2: If you have allergies or health conditions like ulcer, kidney disease, pregnancy, or asthma, tap Speak Health Info. Step 3: Tap Verify Safety to hear all warnings aloud.",
     recentTitle: "Recent Checks (Saved on This Device)",
     clearHistoryBtn: "Clear History",
     step1Badge: "Step 1",
@@ -41,7 +105,14 @@ const UI_TRANSLATIONS = {
     step2Hint: "Click any medicine to fix typos or set timing (Morning/Night/SOS). Verify yellow chips before checking.",
     emptyChips: "No medicines added yet. Upload a photo, speak, or type above.",
     profileTitle: "Optional: Allergies & Health Conditions",
-    profileHint: "Helps catch personal medicine conflicts",
+    profileHint: "Tap options below, or tap the microphone to speak your health conditions aloud",
+    hearOptionsBtn: "Hear Options",
+    speakProfileBtn: "Speak Health Info",
+    stopProfileBtn: "Stop Listening...",
+    profileOptionsSpeech: "You can say any of these conditions aloud: Aspirin allergy, Penicillin allergy, Sulfa allergy, Paracetamol allergy, Pregnancy, Stomach Ulcer or Bleeding, Kidney Disease, Liver Disease, or Asthma.",
+    profileListening: "Listening... Say your allergies or conditions (e.g. stomach ulcer, asthma, kidney disease).",
+    profileMatchedPrefix: "Marked:",
+    profileNoMatch: "No matching allergy or condition heard. Try saying ulcer, kidney, liver, asthma, pregnancy, or penicillin.",
     allergiesLabel: "Known Drug Allergies",
     conditionsLabel: "Health Conditions",
     allergyAspirin: "Aspirin / NSAID",
@@ -146,8 +217,12 @@ const UI_TRANSLATIONS = {
     appTitle: "दवा सुरक्षा जांच",
     appSubtitle: "अपनी भाषा में दवाओं के टकराव, समान सॉल्ट और दवा लेने का समय जांचें",
     langLabel: "भाषा चुनें",
+    autoVoiceOff: "🔊 ऑटो-आवाज़: बंद",
+    autoVoiceOn: "🔊 ऑटो-आवाज़: चालू",
     largeTextBtn: "A+ बड़े अक्षर",
     normalTextBtn: "A- सामान्य अक्षर",
+    hearGuideBtn: "इस्तेमाल करने का तरीका सुनें",
+    guideSpeech: "नमस्ते। चरण 1: कैमरे से अपने प्रिस्क्रिप्शन या दवा की पट्टी की फोटो लें, या माइक बटन दबाकर दवाइयों के नाम बोलें। चरण 2: यदि आपको कोई एलर्जी, अल्सर, किडनी, लिवर, गर्भावस्था या अस्थमा की समस्या है, तो स्वास्थ्य जानकारी बोलें बटन दबाएँ। चरण 3: सुरक्षा जांचें दबाएँ और सभी चेतावनियाँ सुनें।",
     recentTitle: "पिछली जांच (केवल इस डिवाइस पर सुरक्षित)",
     clearHistoryBtn: "इतिहास हटाएँ",
     step1Badge: "चरण 1",
@@ -172,7 +247,14 @@ const UI_TRANSLATIONS = {
     step2Hint: "नाम या समय बदलने के लिए दवा पर क्लिक करें। पीले चिप्स की पहले जांच करें।",
     emptyChips: "अभी कोई दवा नहीं जोड़ी गई है। ऊपर से फोटो अपलोड करें, बोलें या टाइप करें।",
     profileTitle: "वैकल्पिक: एलर्जी और स्वास्थ्य स्थितियाँ",
-    profileHint: "व्यक्तिगत दवा जोखिम पकड़ने में मदद करता है",
+    profileHint: "नीचे विकल्प चुनें या माइक दबाकर अपनी स्वास्थ्य समस्या बोलें",
+    hearOptionsBtn: "विकल्प सुनें",
+    speakProfileBtn: "स्वास्थ्य जानकारी बोलें",
+    stopProfileBtn: "सुनना बंद करें...",
+    profileOptionsSpeech: "आप इनमें से कोई भी समस्या बोल सकते हैं: एस्पिरिन एलर्जी, पेनिसिलिन एलर्जी, सल्फा एलर्जी, पैरासिटामोल एलर्जी, गर्भावस्था, पेट का अल्सर, किडनी रोग, लिवर रोग, या अस्थमा।",
+    profileListening: "सुन रहा है... अपनी एलर्जी या बीमारी बोलें (जैसे: पेट का अल्सर, अस्थमा, किडनी रोग)।",
+    profileMatchedPrefix: "चुना गया:",
+    profileNoMatch: "कोई मेल खाती समस्या नहीं सुनी गई। फिर से बोलें जैसे अल्सर, किडनी, लिवर, अस्थमा या गर्भावस्था।",
     allergiesLabel: "दवा से एलर्जी",
     conditionsLabel: "स्वास्थ्य स्थितियाँ",
     allergyAspirin: "एस्पिरिन / NSAID",
@@ -277,8 +359,12 @@ const UI_TRANSLATIONS = {
     appTitle: "మందుల భద్రతా తనిఖీ",
     appSubtitle: "మీ భాషలో మందుల పరస్పర చర్యలు, ఒకే రకమైన సాల్ట్‌లు మరియు రోజువారీ సమయాన్ని తనిఖీ చేయండి",
     langLabel: "భాషను ఎంచుకోండి",
+    autoVoiceOff: "🔊 ఆటో-వాయిస్: ఆఫ్",
+    autoVoiceOn: "🔊 ఆటో-వాయిస్: ఆన్",
     largeTextBtn: "A+ పెద్ద అక్షరాలు",
     normalTextBtn: "A- సాధారణ అక్షరాలు",
+    hearGuideBtn: "ఎలా వాడాలో వినడానికి ఇక్కడ నొక్కండి",
+    guideSpeech: "నమస్కారం. దశ 1: కెమెరా బటన్ నొక్కి మీ ప్రిస్క్రిప్షన్ లేదా మందుల స్ట్రిప్ ఫోటో తీయండి, లేదా మైక్ నొక్కి మందుల పేర్లు చెప్పండి. దశ 2: మీకు అలెర్జీ, కడుపు అల్సర్, కిడ్నీ, కాలేయం, గర్భధారణ లేదా ఆస్తమా ఉంటే ఆరోగ్య వివరాలు చెప్పండి బటన్ నొక్కండి. దశ 3: భద్రతను తనిఖీ చేయండి నొక్కి హెచ్చరికలను వినండి.",
     recentTitle: "ఇటీవలి తనిఖీలు (ఈ పరికరంలో మాత్రమే భద్రపరచబడ్డాయి)",
     clearHistoryBtn: "చరిత్ర తొలగించు",
     step1Badge: "దశ 1",
@@ -303,7 +389,14 @@ const UI_TRANSLATIONS = {
     step2Hint: "పేరు లేదా సమయం మార్చడానికి ఏదైనా మందుపై క్లిక్ చేయండి. పసుపు రంగులో ఉన్నవాటిని ముందుగా సరిచూసుకోండి.",
     emptyChips: "ఇంకా మందులు జోడించలేదు. పైనుంచి ఫోటో అప్‌లోడ్ చేయండి, చెప్పండి లేదా టైప్ చేయండి.",
     profileTitle: "ఐచ్ఛికం: అలెర్జీలు & ఆరోగ్య పరిస్థితులు",
-    profileHint: "మీ ఆరోగ్యానికి సరిపడని మందులను గుర్తించడానికి సహాయపడుతుంది",
+    profileHint: "కింది ఎంపికలను తాకండి లేదా మైక్ నొక్కి మీ ఆరోగ్య సమస్యలను మాటతో చెప్పండి",
+    hearOptionsBtn: "ఎంపికలు వినండి",
+    speakProfileBtn: "ఆరోగ్య వివరాలు చెప్పండి",
+    stopProfileBtn: "వినడం ఆపండి...",
+    profileOptionsSpeech: "మీరు ఈ సమస్యలను మాటతో చెప్పవచ్చు: ఆస్పిరిన్ అలెర్జీ, పెన్సిలిన్ అలెర్జీ, సల్ఫా అలెర్జీ, పారాసెటమాల్ అలెర్జీ, గర్భధారణ, కడుపు అల్సర్, కిడ్నీ వ్యాధి, కాలేయ వ్యాధి, లేదా ఆస్తమా.",
+    profileListening: "వింటోంది... మీ అలెర్జీ లేదా ఆరోగ్య సమస్యను చెప్పండి (ఉదా: కడుపు అల్సర్, ఆస్తమా, కిడ్నీ వ్యాధి).",
+    profileMatchedPrefix: "ఎంచుకున్నవి:",
+    profileNoMatch: "సరిపోయే ఆరోగ్య సమస్య వినిపించలేదు. అల్సర్, కిడ్నీ, కాలేయం, ఆస్తమా లేదా గర్భధారణ అని చెప్పండి.",
     allergiesLabel: "మందుల అలెర్జీలు",
     conditionsLabel: "ఆరోగ్య పరిస్థితులు",
     allergyAspirin: "ఆస్పిరిన్ / NSAID",
@@ -408,8 +501,12 @@ const UI_TRANSLATIONS = {
     appTitle: "மருந்து பாதுகாப்பு சரிபார்ப்பு",
     appSubtitle: "உங்கள் மொழியில் மருந்து எதிர்வினைகள், ஒரே மூலப்பொருள் மற்றும் தினசரி நேரத்தைச் சரிபார்க்கவும்",
     langLabel: "மொழியைத் தேர்ந்தெடுக்கவும்",
+    autoVoiceOff: "🔊 தானியங்கி குரல்: ஆஃப்",
+    autoVoiceOn: "🔊 தானியங்கி குரல்: ஆன்",
     largeTextBtn: "A+ பெரிய எழுத்து",
     normalTextBtn: "A- சாதாரண எழுத்து",
+    hearGuideBtn: "பயன்படுத்தும் முறையைக் கேட்க இங்கே தட்டவும்",
+    guideSpeech: "வணக்கம். படி 1: கேமரா பொத்தானை அழுத்தி மருந்துச்சீட்டைப் படம் எடுக்கவும், அல்லது மைக் அழுத்தி மருந்துப் பெயர்களைக் கூறவும். படி 2: ஒவ்வாமை, வயிற்றுப் புண், சிறுநீரகம், கல்லீரல், கர்ப்பம் அல்லது ஆஸ்துமா இருந்தால் உடல்நல விவரம் கூறு பொத்தானை அழுத்தவும். படி 3: பாதுகாப்பை சரிபார் என்பதை அழுத்தி எச்சரிக்கைகளைக் கேளுங்கள்.",
     recentTitle: "சமீபத்திய சரிபார்ப்புகள் (இந்தச் சாதனத்தில் மட்டும்)",
     clearHistoryBtn: "வரலாற்றை அழி",
     step1Badge: "படி 1",
@@ -434,7 +531,14 @@ const UI_TRANSLATIONS = {
     step2Hint: "பெயர் அல்லது நேரத்தை மாற்ற கிளிக் செய்யவும். மஞ்சள் நிறத்தில் உள்ளவற்றைச் சரிபார்க்கவும்.",
     emptyChips: "இன்னும் மருந்துகள் சேர்க்கப்படவில்லை. மேலே படம் பதிவேற்றவும், கூறவும் அல்லது தட்டச்சு செய்யவும்.",
     profileTitle: "விருப்பம்: ஒவ்வாமைகள் & உடல்நல நிலைகள்",
-    profileHint: "தனிப்பட்ட மருந்து ஆபத்துகளைக் கண்டறிய உதவும்",
+    profileHint: "கீழே தேர்வு செய்யவும் அல்லது மைக் அழுத்தி உங்கள் உடல்நல நிலையைக் கூறவும்",
+    hearOptionsBtn: "விருப்பங்களைக் கேள்",
+    speakProfileBtn: "உடல்நல விவரம் கூறு",
+    stopProfileBtn: "கேட்பதை நிறுத்து...",
+    profileOptionsSpeech: "நீங்கள் இவற்றில் எதையும் குரலில் கூறலாம்: ஆஸ்பிரின் ஒவ்வாமை, பெனிசிலின் ஒவ்வாமை, சல்ஃபா ஒவ்வாமை, பாராசிட்டமால் ஒவ்வாமை, கர்ப்பம், வயிற்றுப் புண், சிறுநீரக நோய், கல்லீரல் நோய், அல்லது ஆஸ்துமா.",
+    profileListening: "கேட்கிறது... உங்கள் ஒவ்வாமை அல்லது உடல்நல நிலையைக் கூறுங்கள் (எ.கா: வயிற்றுப் புண், ஆஸ்துமா, சிறுநீரகம்).",
+    profileMatchedPrefix: "தேர்ந்தெடுக்கப்பட்டது:",
+    profileNoMatch: "பொருத்தமான நிலை கேட்கப்படவில்லை. வயிற்றுப் புண், சிறுநீரகம், கல்லீரல், ஆஸ்துமா அல்லது கர்ப்பம் என்று கூறவும்.",
     allergiesLabel: "மருந்து ஒவ்வாமைகள்",
     conditionsLabel: "உடல்நல நிலைகள்",
     allergyAspirin: "ஆஸ்பிரின் / NSAID",
@@ -545,19 +649,26 @@ const state = {
   cameraStream: null,
   recognition: null,
   isRecording: false,
+  profileRecognition: null,
+  isRecordingProfile: false,
   isVerifying: false,
   lastResponse: null,
   lastLatencyMs: null,
   voiceStatusKey: null,
   devMode: false,
   largeText: false,
+  autoVoice: false,
   currentAudio: null,
   currentAudioUrl: null,
 };
 
 // DOM references
 const languageSelect = document.getElementById("languageSelect");
+const autoVoiceBtn = document.getElementById("autoVoiceBtn");
 const largeTextBtn = document.getElementById("largeTextBtn");
+const hearGuideBtn = document.getElementById("hearGuideBtn");
+const stopGlobalAudioBtn = document.getElementById("stopGlobalAudioBtn");
+
 const historyBar = document.getElementById("historyBar");
 const historyItems = document.getElementById("historyItems");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
@@ -583,12 +694,18 @@ const reExtractBtn = document.getElementById("reExtractBtn");
 const manualInput = document.getElementById("manualInput");
 const addManualBtn = document.getElementById("addManualBtn");
 const voiceInputBtn = document.getElementById("voiceInputBtn");
+const voiceInputLabel = document.getElementById("voiceInputLabel");
 const loadSampleBtn = document.getElementById("loadSampleBtn");
 const voiceStatus = document.getElementById("voiceStatus");
 
 const chipsContainer = document.getElementById("chipsContainer");
+const hearProfileOptionsBtn = document.getElementById("hearProfileOptionsBtn");
+const speakProfileBtn = document.getElementById("speakProfileBtn");
+const speakProfileLabel = document.getElementById("speakProfileLabel");
+const profileVoiceStatus = document.getElementById("profileVoiceStatus");
 const clearAllBtn = document.getElementById("clearAllBtn");
 const verifyBtn = document.getElementById("verifyBtn");
+const verifyBtnLabel = document.getElementById("verifyBtnLabel");
 const verifyStatus = document.getElementById("verifyStatus");
 
 const resultsSection = document.getElementById("resultsSection");
@@ -626,6 +743,7 @@ const fdaEvidenceWrap = document.getElementById("fdaEvidenceWrap");
 const disclaimerBox = document.getElementById("disclaimerBox");
 
 const readAloudBtn = document.getElementById("readAloudBtn");
+const readAloudLabel = document.getElementById("readAloudLabel");
 const stopAloudBtn = document.getElementById("stopAloudBtn");
 const ttsHint = document.getElementById("ttsHint");
 
@@ -664,7 +782,21 @@ function setStatus(el, message, isError = false) {
   el.classList.toggle("status-error", isError);
 }
 
-// ---------------- ELDER-FRIENDLY LARGE TEXT MODE ----------------
+// ---------------- ACCESSIBILITY MODES (AUTO-VOICE + LARGE TEXT) ----------------
+
+function applyAutoVoiceMode() {
+  autoVoiceBtn.classList.toggle("active", state.autoVoice);
+  autoVoiceBtn.setAttribute("aria-pressed", String(state.autoVoice));
+  autoVoiceBtn.textContent = state.autoVoice ? t("autoVoiceOn") : t("autoVoiceOff");
+}
+
+autoVoiceBtn.addEventListener("click", () => {
+  state.autoVoice = !state.autoVoice;
+  try {
+    localStorage.setItem(STORAGE_KEYS.autoVoice, state.autoVoice ? "1" : "0");
+  } catch (_) {}
+  applyAutoVoiceMode();
+});
 
 function applyLargeTextMode() {
   document.documentElement.classList.toggle("large-text", state.largeText);
@@ -719,7 +851,7 @@ function renderHistoryBar() {
     btn.className = "history-pill";
     const names = entry.medicines.map((m) => m.name).slice(0, 3).join(", ");
     const suffix = entry.medicines.length > 3 ? ` +${entry.medicines.length - 3}` : "";
-    btn.textContent = `${names}${suffix}`;
+    btn.textContent = `🕒 ${names}${suffix}`;
     btn.addEventListener("click", () => {
       state.medicines = [];
       entry.medicines.forEach((m) => addMedicineItem({ ...m, source: "manual" }));
@@ -770,9 +902,13 @@ function applyUiLanguage() {
   });
 
   applyLargeTextMode();
+  applyAutoVoiceMode();
 
   if (state.isRecording) {
-    voiceInputBtn.textContent = t("stopListeningBtn");
+    voiceInputLabel.textContent = t("stopListeningBtn");
+  }
+  if (state.isRecordingProfile) {
+    speakProfileLabel.textContent = t("stopProfileBtn");
   }
   if (state.voiceStatusKey) {
     setStatus(voiceStatus, t(state.voiceStatusKey));
@@ -784,9 +920,11 @@ function applyUiLanguage() {
   }
 }
 
-// Auto-refresh results in the newly selected language (fast via backend evidence_cache)
 languageSelect.addEventListener("change", () => {
   stopSpeaking();
+  try {
+    localStorage.setItem(STORAGE_KEYS.language, languageSelect.value);
+  } catch (_) {}
   applyUiLanguage();
   if (
     state.lastResponse &&
@@ -959,6 +1097,76 @@ function getSelectedProfileValues(inputName) {
     (el) => el.value
   );
 }
+
+// ---------------- VOICE-ASSISTED HEALTH PROFILE (ZERO-READING SUPPORT) ----------------
+
+hearProfileOptionsBtn.addEventListener("click", () => {
+  speakAudioText(t("profileOptionsSpeech"), languageSelect.value || "en");
+});
+
+speakProfileBtn.addEventListener("click", () => {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    setStatus(profileVoiceStatus, t("voiceUnsupported"), true);
+    return;
+  }
+
+  if (state.isRecordingProfile && state.profileRecognition) {
+    state.profileRecognition.stop();
+    return;
+  }
+
+  stopSpeaking();
+  const recognition = new SpeechRecognition();
+  recognition.lang = LANG_LOCALE[languageSelect.value] || "en-IN";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  state.profileRecognition = recognition;
+  state.isRecordingProfile = true;
+  speakProfileLabel.textContent = t("stopProfileBtn");
+  speakProfileBtn.classList.add("btn-recording");
+  setStatus(profileVoiceStatus, `${t("profileListening")} (${recognition.lang})`);
+
+  recognition.onresult = (event) => {
+    const transcript = (event.results[0][0].transcript || "").trim();
+    const lowered = transcript.toLowerCase();
+    const matchedLabels = [];
+
+    PROFILE_VOICE_KEYWORDS.forEach((rule) => {
+      if (rule.words.some((w) => lowered.includes(w.toLowerCase()))) {
+        const cb = document.querySelector(
+          `input[name="${rule.group}"][value="${rule.value}"]`
+        );
+        if (cb) {
+          cb.checked = true;
+          matchedLabels.push(t(rule.labelKey));
+        }
+      }
+    });
+
+    if (matchedLabels.length) {
+      const confirmMsg = `${t("profileMatchedPrefix")} ${matchedLabels.join(", ")}`;
+      setStatus(profileVoiceStatus, `"${transcript}" → ${confirmMsg}`);
+      speakAudioText(confirmMsg, languageSelect.value || "en");
+    } else {
+      setStatus(profileVoiceStatus, `"${transcript}" — ${t("profileNoMatch")}`, true);
+      speakAudioText(t("profileNoMatch"), languageSelect.value || "en");
+    }
+  };
+
+  recognition.onerror = (event) => {
+    setStatus(profileVoiceStatus, `(${event.error})`, true);
+  };
+
+  recognition.onend = () => {
+    state.isRecordingProfile = false;
+    speakProfileLabel.textContent = t("speakProfileBtn");
+    speakProfileBtn.classList.remove("btn-recording");
+  };
+
+  recognition.start();
+});
 
 // ---------------- FILE UPLOAD & LAPTOP WEBCAM OCR ----------------
 
@@ -1146,6 +1354,7 @@ clearAllBtn.addEventListener("click", () => {
   renderChips();
   resultsSection.classList.add("hidden");
   setStatus(voiceStatus, "");
+  setStatus(profileVoiceStatus, "");
   setStatus(verifyStatus, "");
 });
 
@@ -1162,6 +1371,7 @@ voiceInputBtn.addEventListener("click", () => {
     return;
   }
 
+  stopSpeaking();
   const recognition = new SpeechRecognition();
   recognition.lang = LANG_LOCALE[languageSelect.value] || "en-IN";
   recognition.interimResults = false;
@@ -1170,7 +1380,7 @@ voiceInputBtn.addEventListener("click", () => {
   state.recognition = recognition;
   state.isRecording = true;
   state.voiceStatusKey = null;
-  voiceInputBtn.textContent = t("stopListeningBtn");
+  voiceInputLabel.textContent = t("stopListeningBtn");
   voiceInputBtn.classList.add("btn-recording");
   setStatus(voiceStatus, `${t("listeningStatus")} (${recognition.lang})`);
 
@@ -1186,7 +1396,7 @@ voiceInputBtn.addEventListener("click", () => {
 
   recognition.onend = () => {
     state.isRecording = false;
-    voiceInputBtn.textContent = t("dictateBtn");
+    voiceInputLabel.textContent = t("dictateBtn");
     voiceInputBtn.classList.remove("btn-recording");
   };
 
@@ -1202,7 +1412,7 @@ async function runSafetyCheck({ scrollToResults = true } = {}) {
   stopSpeaking();
   state.isVerifying = true;
   verifyBtn.disabled = true;
-  verifyBtn.textContent = t("checkingBtn");
+  verifyBtnLabel.textContent = t("checkingBtn");
   setStatus(verifyStatus, t("verifyingStatus"));
 
   const allergies = getSelectedProfileValues("allergy");
@@ -1244,12 +1454,17 @@ async function runSafetyCheck({ scrollToResults = true } = {}) {
     if (scrollToResults) {
       resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    // Auto-Speak results immediately when Auto-Voice Mode is ON
+    if (state.autoVoice) {
+      const langCode = languageSelect.value || data.language || "en";
+      speakAudioText(buildSpeechText(data), langCode, { isResultBanner: true });
+    }
   } catch (err) {
     setStatus(verifyStatus, err.message, true);
   } finally {
     state.isVerifying = false;
     verifyBtn.disabled = !state.medicines.length;
-    verifyBtn.textContent = t("verifyBtn");
+    verifyBtnLabel.textContent = t("verifyBtn");
   }
 }
 
@@ -1432,14 +1647,14 @@ function renderDashboard(data, latencyMs) {
     redFlagCard.classList.add("hidden");
   }
 
-  // Visual Daily Pill Schedule
+  // Visual Daily Pill Schedule (with Sun / Moon / Food pictograms)
   if (dailySchedule) {
     const slotDefs = [
-      { key: "morning", label: t("slotMorning") },
-      { key: "afternoon", label: t("slotAfternoon") },
-      { key: "night", label: t("slotNight") },
-      { key: "as_needed", label: t("slotAsNeeded") },
-      { key: "confirm_with_doctor", label: t("slotConfirm") },
+      { key: "morning", icon: "🌅", label: t("slotMorning") },
+      { key: "afternoon", icon: "☀️", label: t("slotAfternoon") },
+      { key: "night", icon: "🌙", label: t("slotNight") },
+      { key: "as_needed", icon: "🆘", label: t("slotAsNeeded") },
+      { key: "confirm_with_doctor", icon: "👨‍⚕️", label: t("slotConfirm") },
     ];
     const activeSlots = slotDefs.filter((sDef) => (dailySchedule[sDef.key] || []).length > 0);
     if (activeSlots.length) {
@@ -1448,14 +1663,14 @@ function renderDashboard(data, latencyMs) {
         .map(
           (sDef) => `
         <div class="slot-col">
-          <div class="slot-title">${escapeHtml(sDef.label)}</div>
+          <div class="slot-title"><span aria-hidden="true">${sDef.icon}</span> ${escapeHtml(sDef.label)}</div>
           ${dailySchedule[sDef.key]
             .map(
               (item) => `
             <div class="slot-item">
-              <div><strong>${escapeHtml(item.medicine)}</strong> ${item.dosage ? `(${escapeHtml(item.dosage)})` : ""}</div>
+              <div><strong>💊 ${escapeHtml(item.medicine)}</strong> ${item.dosage ? `(${escapeHtml(item.dosage)})` : ""}</div>
               <div class="chip-meta">${escapeHtml(item.ingredient)} · ${escapeHtml(item.frequency)}</div>
-              <div class="slot-tip">${escapeHtml(item.food_tip)}</div>
+              <div class="slot-tip">🍽️ ${escapeHtml(item.food_tip)}</div>
             </div>`
             )
             .join("")}
@@ -1492,7 +1707,7 @@ function renderDashboard(data, latencyMs) {
     handoffCard.classList.add("hidden");
   }
 
-  // Expandable citations: RxNorm (localized headers)
+  // Expandable citations: RxNorm
   rxnormTableWrap.innerHTML = `
     <table>
       <thead>
@@ -1673,7 +1888,7 @@ downloadJsonBtn.addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
-// ---------------- MULTILINGUAL TEXT-TO-SPEECH ----------------
+// ---------------- UNIFIED MULTILINGUAL VOICE ENGINE (/api/tts + FALLBACK) ----------------
 
 function buildSpeechText(data) {
   const exp = data?.explanation;
@@ -1695,6 +1910,17 @@ function buildSpeechText(data) {
   return parts.filter(Boolean).join(" ").slice(0, 3400);
 }
 
+function setAudioPlayingUi(isPlaying, isResultBanner = false) {
+  stopGlobalAudioBtn.classList.toggle("hidden", !isPlaying);
+  if (isResultBanner) {
+    readAloudBtn.classList.toggle("hidden", isPlaying);
+    stopAloudBtn.classList.toggle("hidden", !isPlaying);
+  } else if (!isPlaying) {
+    readAloudBtn.classList.remove("hidden");
+    stopAloudBtn.classList.add("hidden");
+  }
+}
+
 function stopSpeaking() {
   if (state.currentAudio) {
     state.currentAudio.pause();
@@ -1709,12 +1935,13 @@ function stopSpeaking() {
     window.speechSynthesis.cancel();
   }
   readAloudBtn.disabled = false;
-  readAloudBtn.textContent = t("readAloudBtn");
-  readAloudBtn.classList.remove("hidden");
-  stopAloudBtn.classList.add("hidden");
+  readAloudLabel.textContent = t("readAloudBtn");
+  hearGuideBtn.disabled = false;
+  hearProfileOptionsBtn.disabled = false;
+  setAudioPlayingUi(false, true);
 }
 
-function speakWithBrowserFallback(text, langCode) {
+function speakWithBrowserFallback(text, langCode, isResultBanner = false) {
   if (!("speechSynthesis" in window)) return;
   const locale = LANG_LOCALE[langCode] || "en-IN";
   const utterance = new SpeechSynthesisUtterance(text);
@@ -1724,24 +1951,23 @@ function speakWithBrowserFallback(text, langCode) {
   const matchingVoice = voices.find((v) => v.lang.toLowerCase().startsWith(langCode));
   if (matchingVoice) utterance.voice = matchingVoice;
 
-  utterance.onstart = () => {
-    readAloudBtn.classList.add("hidden");
-    stopAloudBtn.classList.remove("hidden");
-  };
+  utterance.onstart = () => setAudioPlayingUi(true, isResultBanner);
   utterance.onend = stopSpeaking;
   utterance.onerror = stopSpeaking;
   window.speechSynthesis.speak(utterance);
 }
 
-readAloudBtn.addEventListener("click", async () => {
-  if (!state.lastResponse) return;
-
+async function speakAudioText(text, langCode, { isResultBanner = false } = {}) {
+  if (!text) return;
   stopSpeaking();
-  const langCode = languageSelect.value || state.lastResponse.language || "en";
-  const text = buildSpeechText(state.lastResponse);
 
-  readAloudBtn.disabled = true;
-  readAloudBtn.textContent = t("generatingVoiceBtn");
+  if (isResultBanner) {
+    readAloudBtn.disabled = true;
+    readAloudLabel.textContent = t("generatingVoiceBtn");
+  } else {
+    hearGuideBtn.disabled = true;
+    hearProfileOptionsBtn.disabled = true;
+  }
   ttsHint.classList.add("hidden");
 
   try {
@@ -1763,9 +1989,12 @@ readAloudBtn.addEventListener("click", async () => {
     state.currentAudioUrl = audioUrl;
 
     audio.onplay = () => {
-      readAloudBtn.classList.add("hidden");
-      stopAloudBtn.classList.remove("hidden");
-      if (state.devMode) {
+      readAloudBtn.disabled = false;
+      readAloudLabel.textContent = t("readAloudBtn");
+      hearGuideBtn.disabled = false;
+      hearProfileOptionsBtn.disabled = false;
+      setAudioPlayingUi(true, isResultBanner);
+      if (isResultBanner && state.devMode) {
         ttsHint.textContent = `Audio engine: ${engine}`;
         ttsHint.classList.remove("hidden");
       }
@@ -1773,25 +2002,44 @@ readAloudBtn.addEventListener("click", async () => {
     audio.onended = stopSpeaking;
     audio.onerror = () => {
       stopSpeaking();
-      speakWithBrowserFallback(text, langCode);
+      speakWithBrowserFallback(text, langCode, isResultBanner);
     };
 
     await audio.play();
   } catch (_) {
     readAloudBtn.disabled = false;
-    readAloudBtn.textContent = t("readAloudBtn");
-    speakWithBrowserFallback(text, langCode);
+    readAloudLabel.textContent = t("readAloudBtn");
+    hearGuideBtn.disabled = false;
+    hearProfileOptionsBtn.disabled = false;
+    speakWithBrowserFallback(text, langCode, isResultBanner);
   }
+}
+
+hearGuideBtn.addEventListener("click", () => {
+  speakAudioText(t("guideSpeech"), languageSelect.value || "en", { isResultBanner: false });
+});
+
+readAloudBtn.addEventListener("click", () => {
+  if (!state.lastResponse) return;
+  const langCode = languageSelect.value || state.lastResponse.language || "en";
+  speakAudioText(buildSpeechText(state.lastResponse), langCode, { isResultBanner: true });
 });
 
 stopAloudBtn.addEventListener("click", stopSpeaking);
+stopGlobalAudioBtn.addEventListener("click", stopSpeaking);
+
 if ("speechSynthesis" in window) {
   window.speechSynthesis.getVoices();
 }
 
-// Restore persisted elder-friendly mode & recent history on load
+// Restore persisted accessibility preferences & language on load
 try {
   state.largeText = localStorage.getItem(STORAGE_KEYS.largeText) === "1";
+  state.autoVoice = localStorage.getItem(STORAGE_KEYS.autoVoice) === "1";
+  const savedLang = localStorage.getItem(STORAGE_KEYS.language);
+  if (savedLang && UI_TRANSLATIONS[savedLang]) {
+    languageSelect.value = savedLang;
+  }
 } catch (_) {}
 
 applyUiLanguage();

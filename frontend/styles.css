@@ -28,7 +28,6 @@ html {
   font-size: 16px;
 }
 
-/* Elder-Friendly / Large Text Accessibility Mode */
 html.large-text {
   font-size: 19px;
 }
@@ -58,7 +57,7 @@ body {
   background: #0f172a;
   color: #ffffff;
   padding: 18px 0;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .topbar-inner {
@@ -72,7 +71,7 @@ body {
 .topbar-controls {
   display: flex;
   align-items: flex-end;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -102,6 +101,72 @@ body {
   background: #1e293b;
   color: #ffffff;
   font-size: 0.92rem;
+}
+
+/* One-Tap Voice Guide Bar */
+.voice-guide-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.icon-lg {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+/* High-Contrast Voice Buttons (Unmistakable for Non-Literate Users) */
+.btn-voice-hero {
+  background: #0f172a;
+  color: #ffffff;
+  border: 2px solid #0f172a;
+  padding: 11px 18px;
+  font-size: 0.98rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.btn-voice-hero:hover:not(:disabled) {
+  background: #1e293b;
+}
+
+.btn-stop-hero {
+  background: #dc2626;
+  color: #ffffff;
+  border: 2px solid #991b1b;
+  padding: 11px 18px;
+  font-size: 0.98rem;
+  border-radius: 12px;
+  animation: pulse-audio 1.6s infinite;
+}
+
+.btn-stop-hero:hover {
+  background: #b91c1c;
+}
+
+@keyframes pulse-audio {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+.btn-icon-lg {
+  padding: 11px 16px;
+  font-size: 0.95rem;
+}
+
+.btn-verify-lg {
+  padding: 12px 22px;
+  font-size: 1rem;
+  border-radius: 10px;
 }
 
 /* Private Device History Bar */
@@ -392,7 +457,7 @@ body {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   text-decoration: none;
   transition: background 0.15s, opacity 0.15s;
 }
@@ -440,7 +505,7 @@ body {
 
 .btn-dark-outline:hover,
 .btn-dark-outline.active {
-  background: #334155;
+  background: #0f62fe;
   border-color: #93c5fd;
   color: #ffffff;
 }
@@ -454,21 +519,15 @@ body {
   background: #15803d;
 }
 
-.btn-light {
-  background: rgba(255, 255, 255, 0.92);
-  color: #0f172a;
-  border: 1px solid rgba(15, 23, 42, 0.15);
-}
-
 .btn-small {
-  padding: 5px 10px;
-  font-size: 0.8rem;
-  align-self: flex-start;
+  padding: 6px 11px;
+  font-size: 0.82rem;
 }
 
 .btn-recording {
   background: #dc2626 !important;
   color: #ffffff !important;
+  animation: pulse-audio 1.4s infinite;
 }
 
 .status-text {
@@ -581,16 +640,23 @@ body {
 .profile-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.profile-voice-actions {
+  display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
 }
 
 .profile-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+  margin-top: 10px;
 }
 
 .profile-group-label {
@@ -603,7 +669,7 @@ body {
 .toggle-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
 }
 
 .toggle-pill {
@@ -611,10 +677,10 @@ body {
   align-items: center;
   gap: 6px;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
   border-radius: 999px;
-  padding: 5px 11px;
-  font-size: 0.84rem;
+  padding: 6px 12px;
+  font-size: 0.86rem;
   cursor: pointer;
   user-select: none;
 }
@@ -832,10 +898,13 @@ body {
 
 .slot-title {
   font-weight: 700;
-  font-size: 0.94rem;
+  font-size: 0.98rem;
   margin-bottom: 10px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .slot-item {
@@ -852,8 +921,8 @@ body {
 }
 
 .slot-tip {
-  margin-top: 4px;
-  font-size: 0.79rem;
+  margin-top: 5px;
+  font-size: 0.8rem;
   color: #0369a1;
 }
 

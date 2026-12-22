@@ -14,6 +14,7 @@
         <p class="subtitle" data-i18n="appSubtitle">Check medicine conflicts, duplicate salts, and daily pill timing in your language</p>
       </div>
       <div class="topbar-controls">
+        <button id="autoVoiceBtn" type="button" class="btn btn-dark-outline" aria-pressed="false" data-i18n="autoVoiceOff">🔊 Auto-Voice: OFF</button>
         <button id="largeTextBtn" type="button" class="btn btn-dark-outline" aria-pressed="false" data-i18n="largeTextBtn">A+ Large Text</button>
         <div class="lang-box">
           <label for="languageSelect" data-i18n="langLabel">Choose Language</label>
@@ -29,6 +30,18 @@
   </header>
 
   <main class="container">
+    <!-- ONE-TAP VOICE GUIDE FOR NON-LITERATE / ELDERLY USERS -->
+    <section class="voice-guide-bar no-print">
+      <button id="hearGuideBtn" type="button" class="btn btn-voice-hero">
+        <span class="icon-lg" aria-hidden="true">🔊</span>
+        <span data-i18n="hearGuideBtn">Tap Here to Hear Instructions</span>
+      </button>
+      <button id="stopGlobalAudioBtn" type="button" class="btn btn-stop-hero hidden">
+        <span class="icon-lg" aria-hidden="true">⏹️</span>
+        <span data-i18n="stopAudioBtn">Stop Audio</span>
+      </button>
+    </section>
+
     <!-- RECENT CHECKS (PRIVATE ON THIS DEVICE ONLY) -->
     <section id="historyBar" class="history-bar hidden no-print">
       <div class="history-head">
@@ -47,14 +60,18 @@
 
       <div class="input-grid">
         <div class="panel">
-          <h3 data-i18n="photoTitle">Prescription Photo / Medicine Strip</h3>
+          <h3><span aria-hidden="true">📷</span> <span data-i18n="photoTitle">Prescription Photo / Medicine Strip</span></h3>
           <div id="dropZone" class="drop-zone">
             <p class="drop-title" data-i18n="dropTitle">Drop an image here, upload a file, or snap with your camera</p>
             <p class="hint" data-i18n="dropHint">Supports JPEG, PNG, WEBP up to 10 MB</p>
             <div class="btn-row">
-              <label class="btn btn-secondary" for="fileInput" data-i18n="uploadBtn">Upload Image</label>
+              <label class="btn btn-secondary btn-icon-lg" for="fileInput">
+                <span aria-hidden="true">🖼️</span> <span data-i18n="uploadBtn">Upload Image</span>
+              </label>
               <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
-              <button id="openCameraBtn" type="button" class="btn btn-secondary" data-i18n="cameraBtn">Take Photo (Camera)</button>
+              <button id="openCameraBtn" type="button" class="btn btn-primary btn-icon-lg">
+                <span aria-hidden="true">📷</span> <span data-i18n="cameraBtn">Take Photo (Camera)</span>
+              </button>
             </div>
           </div>
 
@@ -62,7 +79,9 @@
             <video id="cameraVideo" autoplay playsinline muted></video>
             <canvas id="captureCanvas" hidden></canvas>
             <div class="btn-row">
-              <button id="capturePhotoBtn" type="button" class="btn btn-primary" data-i18n="captureBtn">Capture &amp; Extract</button>
+              <button id="capturePhotoBtn" type="button" class="btn btn-primary">
+                <span aria-hidden="true">📸</span> <span data-i18n="captureBtn">Capture &amp; Extract</span>
+              </button>
               <button id="closeCameraBtn" type="button" class="btn btn-ghost" data-i18n="cancelCameraBtn">Cancel Camera</button>
             </div>
           </div>
@@ -77,7 +96,7 @@
         </div>
 
         <div class="panel">
-          <h3 data-i18n="manualTitle">Manual Typing &amp; Voice Input</h3>
+          <h3><span aria-hidden="true">🎤</span> <span data-i18n="manualTitle">Manual Typing &amp; Voice Input</span></h3>
           <p class="hint" data-i18n="manualHint">Type medicine names (separated by commas) or speak them aloud.</p>
           <div class="manual-row">
             <input
@@ -87,18 +106,24 @@
               placeholder="e.g. Ecosprin 75, Warfarin, Dolo 650"
               autocomplete="off"
             />
-            <button id="addManualBtn" type="button" class="btn btn-secondary" data-i18n="addBtn">Add</button>
+            <button id="addManualBtn" type="button" class="btn btn-secondary">
+              <span aria-hidden="true">➕</span> <span data-i18n="addBtn">Add</span>
+            </button>
           </div>
           <div class="btn-row">
-            <button id="voiceInputBtn" type="button" class="btn btn-secondary" data-i18n="dictateBtn">Speak Medicines</button>
-            <button id="loadSampleBtn" type="button" class="btn btn-ghost" data-i18n="sampleBtn">Load Sample Prescription</button>
+            <button id="voiceInputBtn" type="button" class="btn btn-secondary btn-icon-lg">
+              <span aria-hidden="true">🎤</span> <span id="voiceInputLabel" data-i18n="dictateBtn">Speak Medicines</span>
+            </button>
+            <button id="loadSampleBtn" type="button" class="btn btn-ghost">
+              <span aria-hidden="true">📋</span> <span data-i18n="sampleBtn">Load Sample Prescription</span>
+            </button>
           </div>
           <p id="voiceStatus" class="status-text"></p>
         </div>
       </div>
     </section>
 
-    <!-- STEP 2: HUMAN-IN-THE-LOOP CONFIRMATION CHIPS + PATIENT PROFILE -->
+    <!-- STEP 2: HUMAN-IN-THE-LOOP CONFIRMATION CHIPS + VOICE-ASSISTED PATIENT PROFILE -->
     <section class="card no-print">
       <div class="step-header">
         <span class="step-badge" data-i18n="step2Badge">Step 2</span>
@@ -112,37 +137,52 @@
 
       <div class="profile-box">
         <div class="profile-header">
-          <strong data-i18n="profileTitle">Optional: Allergies &amp; Health Conditions</strong>
-          <span class="hint-inline" data-i18n="profileHint">Helps catch personal medicine conflicts</span>
+          <div>
+            <strong data-i18n="profileTitle">Optional: Allergies &amp; Health Conditions</strong>
+            <div class="hint-inline" data-i18n="profileHint">Tap options below, or tap the microphone to speak your health conditions aloud</div>
+          </div>
+          <div class="profile-voice-actions">
+            <button id="hearProfileOptionsBtn" type="button" class="btn btn-small btn-secondary">
+              <span aria-hidden="true">🔊</span> <span data-i18n="hearOptionsBtn">Hear Options</span>
+            </button>
+            <button id="speakProfileBtn" type="button" class="btn btn-small btn-primary">
+              <span aria-hidden="true">🎤</span> <span id="speakProfileLabel" data-i18n="speakProfileBtn">Speak Health Info</span>
+            </button>
+          </div>
         </div>
+        <p id="profileVoiceStatus" class="status-text"></p>
 
         <div class="profile-grid">
           <div>
             <div class="profile-group-label" data-i18n="allergiesLabel">Known Drug Allergies</div>
             <div class="toggle-wrap">
-              <label class="toggle-pill"><input type="checkbox" name="allergy" value="aspirin_nsaid" /><span data-i18n="allergyAspirin">Aspirin / NSAID</span></label>
-              <label class="toggle-pill"><input type="checkbox" name="allergy" value="penicillin" /><span data-i18n="allergyPenicillin">Penicillin</span></label>
-              <label class="toggle-pill"><input type="checkbox" name="allergy" value="sulfa" /><span data-i18n="allergySulfa">Sulfa Drugs</span></label>
-              <label class="toggle-pill"><input type="checkbox" name="allergy" value="acetaminophen" /><span data-i18n="allergyParacetamol">Paracetamol</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="allergy" value="aspirin_nsaid" /><span aria-hidden="true">💊</span><span data-i18n="allergyAspirin">Aspirin / NSAID</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="allergy" value="penicillin" /><span aria-hidden="true">💉</span><span data-i18n="allergyPenicillin">Penicillin</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="allergy" value="sulfa" /><span aria-hidden="true">⚠️</span><span data-i18n="allergySulfa">Sulfa Drugs</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="allergy" value="acetaminophen" /><span aria-hidden="true">🌡️</span><span data-i18n="allergyParacetamol">Paracetamol</span></label>
             </div>
           </div>
 
           <div>
             <div class="profile-group-label" data-i18n="conditionsLabel">Health Conditions</div>
             <div class="toggle-wrap">
-              <label class="toggle-pill"><input type="checkbox" name="condition" value="pregnancy" /><span data-i18n="condPregnancy">Pregnancy</span></label>
-              <label class="toggle-pill"><input type="checkbox" name="condition" value="gi_ulcer_bleed" /><span data-i18n="condUlcer">Stomach Ulcer / GI Bleed</span></label>
-              <label class="toggle-pill"><input type="checkbox" name="condition" value="kidney_disease" /><span data-i18n="condKidney">Kidney Disease</span></label>
-              <label class="toggle-pill"><input type="checkbox" name="condition" value="liver_disease" /><span data-i18n="condLiver">Liver Disease</span></label>
-              <label class="toggle-pill"><input type="checkbox" name="condition" value="asthma" /><span data-i18n="condAsthma">Asthma</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="condition" value="pregnancy" /><span aria-hidden="true">🤰</span><span data-i18n="condPregnancy">Pregnancy</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="condition" value="gi_ulcer_bleed" /><span aria-hidden="true">🔥</span><span data-i18n="condUlcer">Stomach Ulcer / GI Bleed</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="condition" value="kidney_disease" /><span aria-hidden="true">🫘</span><span data-i18n="condKidney">Kidney Disease</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="condition" value="liver_disease" /><span aria-hidden="true">🩺</span><span data-i18n="condLiver">Liver Disease</span></label>
+              <label class="toggle-pill"><input type="checkbox" name="condition" value="asthma" /><span aria-hidden="true">🫁</span><span data-i18n="condAsthma">Asthma</span></label>
             </div>
           </div>
         </div>
       </div>
 
       <div class="action-bar">
-        <button id="clearAllBtn" type="button" class="btn btn-ghost" data-i18n="clearBtn">Clear List</button>
-        <button id="verifyBtn" type="button" class="btn btn-primary" disabled data-i18n="verifyBtn">Verify Safety</button>
+        <button id="clearAllBtn" type="button" class="btn btn-ghost">
+          <span aria-hidden="true">🗑️</span> <span data-i18n="clearBtn">Clear List</span>
+        </button>
+        <button id="verifyBtn" type="button" class="btn btn-primary btn-verify-lg" disabled>
+          <span aria-hidden="true">🛡️</span> <span id="verifyBtnLabel" data-i18n="verifyBtn">Verify Safety</span>
+        </button>
       </div>
       <p id="verifyStatus" class="status-text"></p>
     </section>
@@ -159,8 +199,14 @@
             <h2 id="resultHeadline"></h2>
           </div>
           <div class="tts-controls no-print">
-            <button id="readAloudBtn" type="button" class="btn btn-light" data-i18n="readAloudBtn">Listen / Read Aloud</button>
-            <button id="stopAloudBtn" type="button" class="btn btn-light hidden" data-i18n="stopAudioBtn">Stop Audio</button>
+            <button id="readAloudBtn" type="button" class="btn btn-voice-hero">
+              <span class="icon-lg" aria-hidden="true">🔊</span>
+              <span id="readAloudLabel" data-i18n="readAloudBtn">Listen / Read Aloud</span>
+            </button>
+            <button id="stopAloudBtn" type="button" class="btn btn-stop-hero hidden">
+              <span class="icon-lg" aria-hidden="true">⏹️</span>
+              <span data-i18n="stopAudioBtn">Stop Audio</span>
+            </button>
           </div>
         </div>
         <p id="resultSummary" class="risk-summary-text"></p>
@@ -173,26 +219,26 @@
 
       <!-- PERSONAL ALLERGY / CONDITION ALERTS -->
       <div id="patientAlertsCard" class="card card-alert-border hidden">
-        <h3 data-i18n="patientAlertsTitle">Personal Allergy &amp; Health Condition Alerts</h3>
+        <h3><span aria-hidden="true">⚠️</span> <span data-i18n="patientAlertsTitle">Personal Allergy &amp; Health Condition Alerts</span></h3>
         <div id="patientAlertsList" class="stack"></div>
       </div>
 
       <!-- INTERACTIONS & DUPLICATE SALTS -->
       <div class="results-grid">
         <div class="card">
-          <h3 data-i18n="interactionsTitle">Drug-Drug Interaction Alerts</h3>
+          <h3><span aria-hidden="true">⚡</span> <span data-i18n="interactionsTitle">Drug-Drug Interaction Alerts</span></h3>
           <div id="interactionCards" class="stack"></div>
         </div>
 
         <div class="card">
-          <h3 data-i18n="duplicatesTitle">Duplicate Active Ingredients</h3>
+          <h3><span aria-hidden="true">👯</span> <span data-i18n="duplicatesTitle">Duplicate Active Ingredients</span></h3>
           <div id="duplicateCards" class="stack"></div>
         </div>
       </div>
 
       <!-- EMERGENCY HOME RED-FLAG SYMPTOMS -->
       <div id="redFlagCard" class="card red-flag-card hidden">
-        <h3 data-i18n="redFlagTitle">When to Seek Urgent Medical Help</h3>
+        <h3><span aria-hidden="true">🚨</span> <span data-i18n="redFlagTitle">When to Seek Urgent Medical Help</span></h3>
         <p class="hint" data-i18n="redFlagSubtitle">If you notice any of these danger signs while taking these medicines, contact a doctor or emergency care immediately:</p>
         <div id="redFlagList" class="stack"></div>
       </div>
@@ -201,17 +247,19 @@
       <div id="scheduleCard" class="card hidden">
         <div class="panel-top-row">
           <div>
-            <h3 data-i18n="scheduleTitle">Daily Pill Schedule &amp; Food Guidance</h3>
+            <h3><span aria-hidden="true">🕒</span> <span data-i18n="scheduleTitle">Daily Pill Schedule &amp; Food Guidance</span></h3>
             <p class="hint" data-i18n="scheduleHint">Simple daily timetable with practical food reminders.</p>
           </div>
-          <button id="exportIcsBtn" type="button" class="btn btn-secondary no-print" data-i18n="exportIcsBtn">Save Pill Reminders (.ics)</button>
+          <button id="exportIcsBtn" type="button" class="btn btn-secondary no-print">
+            <span aria-hidden="true">📅</span> <span data-i18n="exportIcsBtn">Save Pill Reminders (.ics)</span>
+          </button>
         </div>
         <div id="scheduleGrid" class="schedule-grid"></div>
       </div>
 
       <!-- QUESTIONS FOR DOCTOR -->
       <div id="questionsCard" class="card hidden">
-        <h3 data-i18n="questionsTitle">Questions to Ask Your Doctor or Pharmacist</h3>
+        <h3><span aria-hidden="true">❓</span> <span data-i18n="questionsTitle">Questions to Ask Your Doctor or Pharmacist</span></h3>
         <ul id="questionsList" class="questions-list"></ul>
       </div>
 
@@ -219,17 +267,25 @@
       <div id="handoffCard" class="card hidden">
         <div class="panel-top-row">
           <div>
-            <h3 data-i18n="handoffTitle">Doctor &amp; Pharmacist Handoff Summary</h3>
+            <h3><span aria-hidden="true">🩺</span> <span data-i18n="handoffTitle">Doctor &amp; Pharmacist Handoff Summary</span></h3>
             <p id="handoffMeta" class="hint"></p>
           </div>
           <span id="hashBadge" class="hash-pill"></span>
         </div>
         <pre id="handoffPreview" class="handoff-pre"></pre>
         <div class="btn-row no-print">
-          <button id="copyHandoffBtn" type="button" class="btn btn-secondary" data-i18n="copyHandoffBtn">Copy Summary</button>
-          <a id="whatsappShareLink" class="btn btn-whatsapp" target="_blank" rel="noopener" data-i18n="whatsappBtn">Share on WhatsApp</a>
-          <button id="printReportBtn" type="button" class="btn btn-secondary" data-i18n="printBtn">Print / Save PDF</button>
-          <button id="downloadJsonBtn" type="button" class="btn btn-ghost" data-i18n="downloadJsonBtn">Download JSON</button>
+          <button id="copyHandoffBtn" type="button" class="btn btn-secondary">
+            <span aria-hidden="true">📋</span> <span data-i18n="copyHandoffBtn">Copy Summary</span>
+          </button>
+          <a id="whatsappShareLink" class="btn btn-whatsapp" target="_blank" rel="noopener">
+            <span aria-hidden="true">💬</span> <span data-i18n="whatsappBtn">Share on WhatsApp</span>
+          </a>
+          <button id="printReportBtn" type="button" class="btn btn-secondary">
+            <span aria-hidden="true">🖨️</span> <span data-i18n="printBtn">Print / Save PDF</span>
+          </button>
+          <button id="downloadJsonBtn" type="button" class="btn btn-ghost">
+            <span aria-hidden="true">⬇️</span> <span data-i18n="downloadJsonBtn">Download JSON</span>
+          </button>
         </div>
         <p id="handoffStatus" class="status-text"></p>
       </div>
