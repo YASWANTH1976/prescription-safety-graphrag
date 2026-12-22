@@ -1888,7 +1888,11 @@ downloadJsonBtn.addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
-// ---------------- UNIFIED MULTILINGUAL VOICE ENGINE (/api/tts + FALLBACK) ----------------
+// ---------------- UNIFIED MULTILINGUAL VOICE ENGINE (FAST 2-STAGE STREAMING + CACHE) ----------------
+
+let speechSessionId = 0;
+let activeAudioResolver = null;
+const audioBlobCache = new Map();
 
 function buildSpeechText(data) {
   const exp = data?.explanation;
@@ -1910,6 +1914,65 @@ function buildSpeechText(data) {
   return parts.filter(Boolean).join(" ").slice(0, 3400);
 }
 
+function splitIntoSpeechChunks(rawText) {
+  const clean = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 3400);
+  if (!clean) return [];
+  if (clean.length <= 240) return [clean];
+
+  // Splits cleanly on English/Telugu/Tamil periods, Devanagari danda (।), ?, !
+  const sentences = (clean.match(/[^.।!?]+[.।!?]*\s*/g) || [clean])
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (sentences.length <= 1) {
+    const cut = clean.lastIndexOf(" ", 220);
+    const idx = cut > 80 ? cut : 220;
+    return [clean.slice(0, idx).trim(), clean.slice(idx).trim()].filter(Boolean);
+  }
+
+  const chunks = [];
+  let current = "";
+  for (const sentence of sentences) {
+    // Keep Chunk 1 short (~220 chars) for fast Time-to-First-Audio; bundle later sentences
+    const limit = chunks.length === 0 ? 220 : 950;
+    if (current && current.length + 1 + sentence.length > limit) {
+      chunks.push(current.trim());
+      current = sentence;
+    } else {
+      current = current ? `${current} ${sentence}` : sentence;
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+  return chunks;
+}
+
+async function fetchTtsBlob(chunkText, langCode) {
+  const cacheKey = `${langCode}::${chunkText}`;
+  if (audioBlobCache.has(cacheKey)) {
+    return audioBlobCache.get(cacheKey);
+  }
+
+  const res = await fetch("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: chunkText, language: langCode }),
+  });
+  if (!res.ok) {
+    throw new Error(`TTS returned ${res.status}`);
+  }
+
+  const engine = res.headers.get("X-TTS-Engine") || "backend-tts";
+  const blob = await res.blob();
+  const entry = { blob, engine };
+
+  if (audioBlobCache.size >= 40) {
+    const oldestKey = audioBlobCache.keys().next().value;
+    audioBlobCache.delete(oldestKey);
+  }
+  audioBlobCache.set(cacheKey, entry);
+  return entry;
+}
+
 function setAudioPlayingUi(isPlaying, isResultBanner = false) {
   stopGlobalAudioBtn.classList.toggle("hidden", !isPlaying);
   if (isResultBanner) {
@@ -1922,6 +1985,12 @@ function setAudioPlayingUi(isPlaying, isResultBanner = false) {
 }
 
 function stopSpeaking() {
+  speechSessionId += 1;
+  if (activeAudioResolver) {
+    const resolveNow = activeAudioResolver;
+    activeAudioResolver = null;
+    resolveNow("cancelled");
+  }
   if (state.currentAudio) {
     state.currentAudio.pause();
     state.currentAudio.currentTime = 0;
@@ -1957,9 +2026,67 @@ function speakWithBrowserFallback(text, langCode, isResultBanner = false) {
   window.speechSynthesis.speak(utterance);
 }
 
+function playAudioBlob(blob, mySession, { isResultBanner, engine }) {
+  return new Promise((resolve, reject) => {
+    if (mySession !== speechSessionId) {
+      resolve("cancelled");
+      return;
+    }
+
+    const audioUrl = URL.createObjectURL(blob);
+    const audio = new Audio(audioUrl);
+    state.currentAudio = audio;
+    state.currentAudioUrl = audioUrl;
+    activeAudioResolver = resolve;
+
+    const cleanup = () => {
+      if (activeAudioResolver === resolve) activeAudioResolver = null;
+      if (state.currentAudio === audio) state.currentAudio = null;
+      if (state.currentAudioUrl === audioUrl) state.currentAudioUrl = null;
+      URL.revokeObjectURL(audioUrl);
+    };
+
+    audio.onplay = () => {
+      if (mySession !== speechSessionId) {
+        audio.pause();
+        cleanup();
+        resolve("cancelled");
+        return;
+      }
+      readAloudBtn.disabled = false;
+      readAloudLabel.textContent = t("readAloudBtn");
+      hearGuideBtn.disabled = false;
+      hearProfileOptionsBtn.disabled = false;
+      setAudioPlayingUi(true, isResultBanner);
+      if (isResultBanner && state.devMode && engine) {
+        ttsHint.textContent = `Audio engine: ${engine}`;
+        ttsHint.classList.remove("hidden");
+      }
+    };
+
+    audio.onended = () => {
+      cleanup();
+      resolve("ended");
+    };
+
+    audio.onerror = () => {
+      cleanup();
+      reject(new Error("Audio playback error"));
+    };
+
+    audio.play().catch((err) => {
+      cleanup();
+      reject(err);
+    });
+  });
+}
+
 async function speakAudioText(text, langCode, { isResultBanner = false } = {}) {
-  if (!text) return;
+  const chunks = splitIntoSpeechChunks(text);
+  if (!chunks.length) return;
+
   stopSpeaking();
+  const mySession = speechSessionId;
 
   if (isResultBanner) {
     readAloudBtn.disabled = true;
@@ -1971,47 +2098,39 @@ async function speakAudioText(text, langCode, { isResultBanner = false } = {}) {
   ttsHint.classList.add("hidden");
 
   try {
-    const res = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, language: langCode }),
-    });
-    if (!res.ok) {
-      throw new Error(`TTS returned ${res.status}`);
+    let nextPromise = fetchTtsBlob(chunks[0], langCode);
+
+    for (let i = 0; i < chunks.length; i++) {
+      const currentEntry = await nextPromise;
+      if (mySession !== speechSessionId) return;
+
+      // Prefetch the next chunk silently while the current chunk is playing
+      if (i + 1 < chunks.length) {
+        nextPromise = fetchTtsBlob(chunks[i + 1], langCode).catch(() => null);
+      }
+
+      if (!currentEntry) {
+        speakWithBrowserFallback(chunks.slice(i).join(" "), langCode, isResultBanner);
+        return;
+      }
+
+      const outcome = await playAudioBlob(currentEntry.blob, mySession, {
+        isResultBanner,
+        engine: currentEntry.engine,
+      });
+      if (outcome === "cancelled" || mySession !== speechSessionId) return;
     }
 
-    const engine = res.headers.get("X-TTS-Engine") || "backend-tts";
-    const audioBlob = await res.blob();
-    const audioUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio(audioUrl);
-
-    state.currentAudio = audio;
-    state.currentAudioUrl = audioUrl;
-
-    audio.onplay = () => {
-      readAloudBtn.disabled = false;
-      readAloudLabel.textContent = t("readAloudBtn");
-      hearGuideBtn.disabled = false;
-      hearProfileOptionsBtn.disabled = false;
-      setAudioPlayingUi(true, isResultBanner);
-      if (isResultBanner && state.devMode) {
-        ttsHint.textContent = `Audio engine: ${engine}`;
-        ttsHint.classList.remove("hidden");
-      }
-    };
-    audio.onended = stopSpeaking;
-    audio.onerror = () => {
+    if (mySession === speechSessionId) {
       stopSpeaking();
-      speakWithBrowserFallback(text, langCode, isResultBanner);
-    };
-
-    await audio.play();
+    }
   } catch (_) {
+    if (mySession !== speechSessionId) return;
     readAloudBtn.disabled = false;
     readAloudLabel.textContent = t("readAloudBtn");
     hearGuideBtn.disabled = false;
     hearProfileOptionsBtn.disabled = false;
-    speakWithBrowserFallback(text, langCode, isResultBanner);
+    speakWithBrowserFallback(chunks.join(" "), langCode, isResultBanner);
   }
 }
 
