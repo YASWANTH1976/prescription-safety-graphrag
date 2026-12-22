@@ -1,49 +1,73 @@
-import asyncio
-import io
-import edge_tts
-from gtts import gTTS
+import os
+import httpx
 
-EDGE_VOICES: dict[str, str] = {
-    "en": "en-IN-NeerjaNeural",
-    "hi": "hi-IN-SwaraNeural",
-    "te": "te-IN-ShrutiNeural",
-    "ta": "ta-IN-PallaviNeural",
+SARVAM_TTS_URL = os.getenv("SARVAM_TTS_URL", "https://api.sarvam.ai/text-to-speech")
+LANG_TO_BCP47 = {
+    "en": "en-IN",
+    "hi": "hi-IN",
+    "te": "te-IN",
+    "ta": "ta-IN",
 }
 
 
-def _synthesize_gtts_sync(text: str, lang_code: str) -> bytes:
-    """Fallback synchronous TTS using gTTS (returns MP3 bytes)."""
-    buf = io.BytesIO()
-    tts = gTTS(text=text, lang=lang_code, tld="co.in")
-    tts.write_to_fp(buf)
-    return buf.getvalue()
+async def synthesize_speech(text: str, lang: str = "en", speaker: str = "meera") -> dict:
+    clean_text = (text or "").strip()
+    target_lang = LANG_TO_BCP47.get((lang or "en").lower(), "en-IN")
+    api_key = os.getenv("SARVAM_API_KEY", "").strip()
 
-
-async def synthesize_speech(text: str, language: str = "en") -> tuple[bytes, str]:
-    """Generate MP3 audio in en/hi/te/ta using Edge Neural TTS with gTTS fallback."""
-    clean_text = " ".join(text.strip().split())
     if not clean_text:
-        raise ValueError("Text for speech synthesis cannot be empty.")
+        return {
+            "provider": "none",
+            "audio_base64": None,
+            "fallback": "web_speech",
+            "language_code": target_lang,
+        }
 
-    lang_code = language.lower().strip()
-    if lang_code not in EDGE_VOICES:
-        lang_code = "en"
+    if not api_key:
+        return {
+            "provider": "web_speech_fallback",
+            "audio_base64": None,
+            "fallback": "speechSynthesis",
+            "language_code": target_lang,
+            "reason": "SARVAM_API_KEY not configured",
+        }
 
-    # 1) Primary: Microsoft Edge Neural Indian voices (most natural pronunciation)
+    payload = {
+        "inputs": [clean_text[:500]],
+        "target_language_code": target_lang,
+        "speaker": speaker,
+        "model": "bulbul:v1",
+    }
+    headers = {
+        "api-subscription-key": api_key,
+        "Content-Type": "application/json",
+    }
+
     try:
-        voice = EDGE_VOICES[lang_code]
-        communicate = edge_tts.Communicate(text=clean_text, voice=voice)
-        audio_chunks = bytearray()
-        async for chunk in communicate.stream():
-            if chunk.get("type") == "audio":
-                audio_chunks.extend(chunk["data"])
-        if audio_chunks:
-            return bytes(audio_chunks), f"edge-tts ({voice})"
-    except Exception:
-        pass
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.post(SARVAM_TTS_URL, json=payload, headers=headers)
+            resp.raise_for_status()
+            data = resp.json()
+            audios = data.get("audios") or []
+            if audios:
+                return {
+                    "provider": "sarvam",
+                    "audio_base64": audios[0],
+                    "mime_type": "audio/wav",
+                    "language_code": target_lang,
+                }
+    except Exception as exc:
+        return {
+            "provider": "web_speech_fallback",
+            "audio_base64": None,
+            "fallback": "speechSynthesis",
+            "language_code": target_lang,
+            "reason": str(exc),
+        }
 
-    # 2) Fallback: gTTS over standard HTTPS
-    audio_bytes = await asyncio.to_thread(_synthesize_gtts_sync, clean_text, lang_code)
-    if not audio_bytes:
-        raise RuntimeError("Both Edge TTS and gTTS failed to generate audio.")
-    return audio_bytes, f"gtts ({lang_code})"
+    return {
+        "provider": "web_speech_fallback",
+        "audio_base64": None,
+        "fallback": "speechSynthesis",
+        "language_code": target_lang,
+    }
