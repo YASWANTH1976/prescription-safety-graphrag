@@ -5,6 +5,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -39,6 +40,7 @@ from backend.core.resilience import (
 from backend.core.rxnorm import detect_duplicate_salts, resolve_medicine
 from backend.core.safety_engine import analyze_prescription
 from backend.core.tts import synthesize_speech
+from backend.routes_patient import router as patient_router
 
 load_dotenv()
 
@@ -75,6 +77,8 @@ app = FastAPI(
     version="1.2.0",
     lifespan=lifespan,
 )
+
+app.include_router(patient_router)
 
 app.add_middleware(
     CORSMiddleware,
