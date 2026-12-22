@@ -1059,9 +1059,18 @@ th {
   font-weight: 800;
   background: #0f172a;
   color: #ffffff;
+  border: 1px solid transparent;
   padding: 6px 14px;
   border-radius: 999px;
   letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+}
+
+.patient-id-badge:hover {
+  background: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
 }
 
 .patient-id-badge.mode-local {
@@ -1069,6 +1078,12 @@ th {
   background: #d1fae5;
   color: #065f46;
   border: 1px solid #6ee7b7;
+}
+
+.patient-id-badge.mode-local:hover {
+  background: #a7f3d0;
+  border-color: #10b981;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.18);
 }
 
 .cloud-drawer {

@@ -1120,6 +1120,13 @@ function updateMagicShareLinks() {
   }
 }
 
+activePatientIdBadge.addEventListener("click", () => {
+  cloudSyncDetails.open = !cloudSyncDetails.open;
+  if (cloudSyncDetails.open) {
+    cloudSyncDetails.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+});
+
 showQrCardBtn.addEventListener("click", () => {
   if (!state.patient) return;
   qrCardBox.classList.toggle("hidden");

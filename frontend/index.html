@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prescription Safety Check</title>
-  <link rel="stylesheet" href="/static/styles.css?v=6" />
+  <link rel="stylesheet" href="/static/styles.css?v=7" />
 </head>
 <body>
   <header class="topbar no-print">
@@ -49,7 +49,7 @@
           <h3><span aria-hidden="true">💊</span> <span data-i18n="dailyCabinetTitle">My Ongoing Daily Medicines</span></h3>
           <p class="hint" data-i18n="dailyCabinetSubtitle">Checked automatically against every new prescription — no login or PIN needed on this phone.</p>
         </div>
-        <span id="activePatientIdBadge" class="patient-id-badge mode-local" data-i18n="localModeBadge">📱 Saved on This Phone</span>
+        <button id="activePatientIdBadge" type="button" class="patient-id-badge mode-local" data-i18n="localModeBadge" title="Open Sync / Patient ID &amp; QR Card">📱 Saved on This Phone</button>
       </div>
 
       <!-- ALWAYS-VISIBLE ONGOING CABINET (WORKS WITH ZERO LOGIN OR CLOUD SYNC) -->
@@ -480,6 +480,6 @@
 
   <!-- Client-side QR generator (PIN stays 100% inside this browser, never sent to any QR API) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="/static/app.js?v=6" defer></script>
+  <script src="/static/app.js?v=7" defer></script>
 </body>
 </html>
