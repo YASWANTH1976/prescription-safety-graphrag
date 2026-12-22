@@ -10,7 +10,25 @@ const STORAGE_KEYS = {
   largeText: "rx_safety_large_text_v1",
   autoVoice: "rx_safety_auto_voice_v1",
   language: "rx_safety_language_v1",
+  lastPatientId: "rx_safety_last_patient_id_v1",
 };
+
+// Cross-standard chemical synonym map (RxNorm <-> DDInter 2.0 naming)
+const CANONICAL_EQUIVALENTS = {
+  aspirin: "aspirin",
+  "acetylsalicylic acid": "aspirin",
+  acetaminophen: "acetaminophen",
+  paracetamol: "acetaminophen",
+  salbutamol: "albuterol",
+  albuterol: "albuterol",
+  adrenaline: "epinephrine",
+  epinephrine: "epinephrine",
+};
+
+function canonicalDrugKey(name) {
+  const k = String(name || "").trim().toLowerCase();
+  return CANONICAL_EQUIVALENTS[k] || k;
+}
 
 // Multilingual deterministic keyword matcher so non-literate users can SPEAK their allergies/conditions
 const PROFILE_VOICE_KEYWORDS = [
@@ -81,6 +99,36 @@ const UI_TRANSLATIONS = {
     normalTextBtn: "A- Normal Text",
     hearGuideBtn: "Tap Here to Hear Instructions",
     guideSpeech: "Welcome. Step 1: Take a photo of your prescription or medicine strip using the camera button, or tap the microphone to speak medicine names. Step 2: If you have allergies or health conditions like ulcer, kidney disease, pregnancy, or asthma, tap Speak Health Info. Step 3: Tap Verify Safety to hear all warnings aloud.",
+    patientTitle: "Patient ID & Ongoing Medication Tracker",
+    patientSubtitle: "Track ongoing daily medicines across doctor visits to catch cross-prescription conflicts (pseudonymous ID — no name or phone stored).",
+    patientIdPlaceholder: "Patient ID (e.g. RX-4829-K)",
+    pinPlaceholder: "4-digit PIN",
+    choosePinPlaceholder: "Choose 4–6 digit PIN",
+    loadPatientBtn: "Load Profile",
+    newPatientBtn: "Create New Patient ID",
+    confirmCreateBtn: "Generate My Patient ID",
+    consentText: "I understand only a random Patient ID, language, allergies, health conditions, and medicine list are stored (no name or phone number), and I can delete this profile anytime.",
+    ongoingMedsTitle: "💊 Ongoing Active Medicines (Checked Automatically Against New Prescriptions)",
+    noOngoingMeds: "No ongoing daily medicines saved yet. Add medicines in Step 1/2 and click 'Save Step 2 Meds to Ongoing'.",
+    markStoppedBtn: "Mark Stopped",
+    saveNewMedsBtn: "Save Step 2 Meds to Ongoing",
+    syncProfileBtn: "Save Allergies & Language",
+    stoppedMedsSummary: "Completed / Stopped Medicines History",
+    copyCardBtn: "Copy Patient ID Card",
+    lockProfileBtn: "Lock / Switch ID",
+    deleteProfileBtn: "Delete Profile Permanently",
+    patientCreatedMsg: "Created Patient ID {id}. Please write down your ID and PIN safely!",
+    patientLoadedMsg: "Loaded Patient ID {id} with {n} ongoing active medicine(s).",
+    patientSyncedMsg: "Saved ongoing medicines and profile to Patient ID {id}.",
+    patientStoppedMsg: "Marked medicine as stopped in Patient ID {id}.",
+    patientDeletedMsg: "Patient ID {id} and all saved medicines were permanently deleted.",
+    patientCardCopied: "Patient ID card text copied (PIN is kept private and not copied).",
+    confirmDeletePrompt: "Permanently delete Patient ID {id} and all saved medications? This cannot be undone.",
+    crossAlertTitle: "Cross-Prescription Conflict (New vs. Ongoing Medicines)",
+    crossAlertSubtitle: "Today's new prescription conflicts with medicine(s) already saved in your ongoing Patient ID cabinet:",
+    crossInterDesc: "NEW medicine ({newM}) conflicts with your ONGOING medicine ({oldM}). Consult your doctor or pharmacist before starting it.",
+    crossDupDesc: "NEW medicine ({newM}) has the exact same active salt ({ing}) as your ONGOING medicine ({oldM}) — risk of double dosing.",
+    crossBadge: "New vs Ongoing",
     recentTitle: "Recent Checks (Saved on This Device)",
     clearHistoryBtn: "Clear History",
     step1Badge: "Step 1",
@@ -103,7 +151,7 @@ const UI_TRANSLATIONS = {
     step2Badge: "Step 2",
     step2Title: "Review Medicines & Personal Health Info",
     step2Hint: "Click any medicine to fix typos or set timing (Morning/Night/SOS). Verify yellow chips before checking.",
-    emptyChips: "No medicines added yet. Upload a photo, speak, or type above.",
+    emptyChips: "No new medicines added yet. Upload a photo, speak, or type above.",
     profileTitle: "Optional: Allergies & Health Conditions",
     profileHint: "Tap options below, or tap the microphone to speak your health conditions aloud",
     hearOptionsBtn: "Hear Options",
@@ -223,6 +271,36 @@ const UI_TRANSLATIONS = {
     normalTextBtn: "A- सामान्य अक्षर",
     hearGuideBtn: "इस्तेमाल करने का तरीका सुनें",
     guideSpeech: "नमस्ते। चरण 1: कैमरे से अपने प्रिस्क्रिप्शन या दवा की पट्टी की फोटो लें, या माइक बटन दबाकर दवाइयों के नाम बोलें। चरण 2: यदि आपको कोई एलर्जी, अल्सर, किडनी, लिवर, गर्भावस्था या अस्थमा की समस्या है, तो स्वास्थ्य जानकारी बोलें बटन दबाएँ। चरण 3: सुरक्षा जांचें दबाएँ और सभी चेतावनियाँ सुनें।",
+    patientTitle: "पेशेंट आईडी और नियमित दवा ट्रैकर",
+    patientSubtitle: "अलग-अलग डॉक्टरों की दवाओं में टकराव पकड़ने के लिए अपनी नियमित दवाइयों को सुरक्षित रखें (कोई नाम या फ़ोन नंबर नहीं सहेजा जाता)।",
+    patientIdPlaceholder: "पेशेंट आईडी (जैसे RX-4829-K)",
+    pinPlaceholder: "4 अंकों का पिन",
+    choosePinPlaceholder: "4–6 अंकों का पिन चुनें",
+    loadPatientBtn: "प्रोफ़ाइल खोलें",
+    newPatientBtn: "नई पेशेंट आईडी बनाएँ",
+    confirmCreateBtn: "मेरी पेशेंट आईडी बनाएँ",
+    consentText: "मैं समझता हूँ कि केवल एक रैंडम आईडी, भाषा, एलर्जी, स्वास्थ्य स्थितियाँ और दवा सूची सुरक्षित रखी जाती है (कोई नाम या फ़ोन नंबर नहीं), और मैं इसे कभी भी हटा सकता हूँ।",
+    ongoingMedsTitle: "💊 नियमित चल रही दवाइयाँ (नई दवाइयों के साथ अपने-आप जांची जाएंगी)",
+    noOngoingMeds: "अभी कोई नियमित दवा सहेजी नहीं गई है। चरण 1/2 में दवा जोड़कर नीचे सहेजें।",
+    markStoppedBtn: "बंद करें",
+    saveNewMedsBtn: "नई दवाइयाँ नियमित सूची में जोड़ें",
+    syncProfileBtn: "एलर्जी और भाषा सहेजें",
+    stoppedMedsSummary: "पूरी हो चुकी / बंद की गई दवाइयाँ",
+    copyCardBtn: "पेशेंट आईडी कार्ड कॉपी करें",
+    lockProfileBtn: "लॉक / आईडी बदलें",
+    deleteProfileBtn: "प्रोफ़ाइल स्थायी रूप से हटाएँ",
+    patientCreatedMsg: "पेशेंट आईडी {id} बन गई है। कृपया अपनी आईडी और पिन सुरक्षित लिख लें!",
+    patientLoadedMsg: "पेशेंट आईडी {id} खुल गई ({n} नियमित दवाइयाँ)।",
+    patientSyncedMsg: "पेशेंट आईडी {id} में नियमित दवाइयाँ और विवरण सुरक्षित हो गए।",
+    patientStoppedMsg: "पेशेंट आईडी {id} में दवा बंद चिह्नित की गई।",
+    patientDeletedMsg: "पेशेंट आईडी {id} और सभी सहेजी गई दवाइयाँ स्थायी रूप से हटा दी गईं।",
+    patientCardCopied: "पेशेंट आईडी कार्ड कॉपी हो गया (पिन गोपनीय रखा गया है)।",
+    confirmDeletePrompt: "क्या आप वाकई पेशेंट आईडी {id} और सभी सहेजी गई दवाइयाँ हटाना चाहते हैं?",
+    crossAlertTitle: "क्रॉस-प्रिस्क्रिप्शन टकराव (नई बनाम नियमित दवाइयाँ)",
+    crossAlertSubtitle: "आज की नई दवा आपकी पहले से चल रही नियमित दवाइयों से टकरा रही है:",
+    crossInterDesc: "नई दवा ({newM}) आपकी पहले से चल रही दवा ({oldM}) के साथ टकरा रही है। इसे शुरू करने से पहले डॉक्टर या फार्मासिस्ट से पूछें।",
+    crossDupDesc: "नई दवा ({newM}) में वही सक्रिय तत्व ({ing}) है जो आपकी नियमित दवा ({oldM}) में है — अधिक खुराक का खतरा।",
+    crossBadge: "नई बनाम नियमित",
     recentTitle: "पिछली जांच (केवल इस डिवाइस पर सुरक्षित)",
     clearHistoryBtn: "इतिहास हटाएँ",
     step1Badge: "चरण 1",
@@ -245,7 +323,7 @@ const UI_TRANSLATIONS = {
     step2Badge: "चरण 2",
     step2Title: "दवाइयाँ और व्यक्तिगत स्वास्थ्य जानकारी जांचें",
     step2Hint: "नाम या समय बदलने के लिए दवा पर क्लिक करें। पीले चिप्स की पहले जांच करें।",
-    emptyChips: "अभी कोई दवा नहीं जोड़ी गई है। ऊपर से फोटो अपलोड करें, बोलें या टाइप करें।",
+    emptyChips: "अभी कोई नई दवा नहीं जोड़ी गई है। ऊपर से फोटो अपलोड करें, बोलें या टाइप करें।",
     profileTitle: "वैकल्पिक: एलर्जी और स्वास्थ्य स्थितियाँ",
     profileHint: "नीचे विकल्प चुनें या माइक दबाकर अपनी स्वास्थ्य समस्या बोलें",
     hearOptionsBtn: "विकल्प सुनें",
@@ -365,6 +443,36 @@ const UI_TRANSLATIONS = {
     normalTextBtn: "A- సాధారణ అక్షరాలు",
     hearGuideBtn: "ఎలా వాడాలో వినడానికి ఇక్కడ నొక్కండి",
     guideSpeech: "నమస్కారం. దశ 1: కెమెరా బటన్ నొక్కి మీ ప్రిస్క్రిప్షన్ లేదా మందుల స్ట్రిప్ ఫోటో తీయండి, లేదా మైక్ నొక్కి మందుల పేర్లు చెప్పండి. దశ 2: మీకు అలెర్జీ, కడుపు అల్సర్, కిడ్నీ, కాలేయం, గర్భధారణ లేదా ఆస్తమా ఉంటే ఆరోగ్య వివరాలు చెప్పండి బటన్ నొక్కండి. దశ 3: భద్రతను తనిఖీ చేయండి నొక్కి హెచ్చరికలను వినండి.",
+    patientTitle: "పేషెంట్ ఐడీ & రోజువారీ మందుల ట్రాకర్",
+    patientSubtitle: "వేర్వేరు డాక్టర్ల ప్రిస్క్రిప్షన్ల మధ్య ప్రమాదాలను గుర్తించడానికి మీ రోజువారీ మందులను ఇక్కడ భద్రపరచండి (పేరు లేదా ఫోన్ నంబర్ నిల్వ చేయబడదు).",
+    patientIdPlaceholder: "పేషెంట్ ఐడీ (ఉదా: RX-4829-K)",
+    pinPlaceholder: "4-అంకెల పిన్",
+    choosePinPlaceholder: "4–6 అంకెల పిన్ ఎంచుకోండి",
+    loadPatientBtn: "ప్రొఫైల్ తెరవండి",
+    newPatientBtn: "కొత్త పేషెంట్ ఐడీ సృష్టించండి",
+    confirmCreateBtn: "నా పేషెంట్ ఐడీ రూపొందించండి",
+    consentText: "కేవలం రాండమ్ పేషెంట్ ఐడీ, భాష, అలెర్జీలు, ఆరోగ్య పరిస్థితులు మరియు మందుల జాబితా మాత్రమే నిల్వ చేయబడతాయని (పేరు లేదా ఫోన్ నంబర్ కాదు), మరియు ఎప్పుడైనా తొలగించవచ్చని నేను అర్థం చేసుకున్నాను.",
+    ongoingMedsTitle: "💊 ప్రస్తుతం వాడుతున్న రోజువారీ మందులు (కొత్త మందులతో ఆటోమేటిక్‌గా తనిఖీ చేయబడతాయి)",
+    noOngoingMeds: "ఇంకా రోజువారీ మందులు సేవ్ చేయలేదు. దశ 1/2 లో మందులు చేర్చి 'రోజువారీ జాబితాలో సేవ్ చేయండి' నొక్కండి.",
+    markStoppedBtn: "ఆపేశాను",
+    saveNewMedsBtn: "కొత్త మందులను రోజువారీ జాబితాలో సేవ్ చేయండి",
+    syncProfileBtn: "అలెర్జీలు & భాష సేవ్ చేయండి",
+    stoppedMedsSummary: "పూర్తయిన / ఆపేసిన మందుల చరిత్ర",
+    copyCardBtn: "పేషెంట్ ఐడీ కార్డ్ కాపీ",
+    lockProfileBtn: "లాక్ / ఐడీ మార్చండి",
+    deleteProfileBtn: "ప్రొఫైల్ శాశ్వతంగా తొలగించు",
+    patientCreatedMsg: "పేషెంట్ ఐడీ {id} సృష్టించబడింది. దయచేసి మీ ఐడీ మరియు పిన్ సురక్షితంగా రాసుకోండి!",
+    patientLoadedMsg: "పేషెంట్ ఐడీ {id} లోడ్ అయింది ({n} రోజువారీ మందులు).",
+    patientSyncedMsg: "పేషెంట్ ఐడీ {id} లో మందులు మరియు వివరాలు సేవ్ చేయబడ్డాయి.",
+    patientStoppedMsg: "పేషెంట్ ఐడీ {id} లో మందు ఆపేసినట్లు గుర్తించబడింది.",
+    patientDeletedMsg: "పేషెంట్ ఐడీ {id} మరియు అన్ని మందుల వివరాలు శాశ్వతంగా తొలగించబడ్డాయి.",
+    patientCardCopied: "పేషెంట్ ఐడీ కార్డ్ కాపీ చేయబడింది (పిన్ గోప్యంగా ఉంచబడింది).",
+    confirmDeletePrompt: "పేషెంట్ ఐడీ {id} మరియు సేవ్ చేసిన అన్ని మందులను శాశ్వతంగా తొలగించాలా?",
+    crossAlertTitle: "క్రాస్-ప్రిస్క్రిప్షన్ హెచ్చరిక (కొత్త vs రోజువారీ మందులు)",
+    crossAlertSubtitle: "ఈరోజు కొత్త మందు మీరు ఇప్పటికే వాడుతున్న రోజువారీ మందులతో ప్రమాదకరంగా కలుస్తోంది:",
+    crossInterDesc: "కొత్త మందు ({newM}) మీరు ఇప్పటికే వాడుతున్న ({oldM}) మందుతో తీవ్రంగా పరస్పర చర్య జరుపుతోంది. వాడే ముందు డాక్టర్‌ను అడగండి.",
+    crossDupDesc: "కొత్త మందు ({newM}) లో మరియు మీరు ఇప్పటికే వాడుతున్న ({oldM}) లో ఒకే పదార్థం ({ing}) ఉంది — మోతాదు ఎక్కువయ్యే ప్రమాదం.",
+    crossBadge: "కొత్త vs రోజువారీ",
     recentTitle: "ఇటీవలి తనిఖీలు (ఈ పరికరంలో మాత్రమే భద్రపరచబడ్డాయి)",
     clearHistoryBtn: "చరిత్ర తొలగించు",
     step1Badge: "దశ 1",
@@ -387,7 +495,7 @@ const UI_TRANSLATIONS = {
     step2Badge: "దశ 2",
     step2Title: "మందులు & మీ ఆరోగ్య వివరాలను నిర్ధారించండి",
     step2Hint: "పేరు లేదా సమయం మార్చడానికి ఏదైనా మందుపై క్లిక్ చేయండి. పసుపు రంగులో ఉన్నవాటిని ముందుగా సరిచూసుకోండి.",
-    emptyChips: "ఇంకా మందులు జోడించలేదు. పైనుంచి ఫోటో అప్‌లోడ్ చేయండి, చెప్పండి లేదా టైప్ చేయండి.",
+    emptyChips: "ఇంకా కొత్త మందులు జోడించలేదు. పైనుంచి ఫోటో అప్‌లోడ్ చేయండి, చెప్పండి లేదా టైప్ చేయండి.",
     profileTitle: "ఐచ్ఛికం: అలెర్జీలు & ఆరోగ్య పరిస్థితులు",
     profileHint: "కింది ఎంపికలను తాకండి లేదా మైక్ నొక్కి మీ ఆరోగ్య సమస్యలను మాటతో చెప్పండి",
     hearOptionsBtn: "ఎంపికలు వినండి",
@@ -507,6 +615,36 @@ const UI_TRANSLATIONS = {
     normalTextBtn: "A- சாதாரண எழுத்து",
     hearGuideBtn: "பயன்படுத்தும் முறையைக் கேட்க இங்கே தட்டவும்",
     guideSpeech: "வணக்கம். படி 1: கேமரா பொத்தானை அழுத்தி மருந்துச்சீட்டைப் படம் எடுக்கவும், அல்லது மைக் அழுத்தி மருந்துப் பெயர்களைக் கூறவும். படி 2: ஒவ்வாமை, வயிற்றுப் புண், சிறுநீரகம், கல்லீரல், கர்ப்பம் அல்லது ஆஸ்துமா இருந்தால் உடல்நல விவரம் கூறு பொத்தானை அழுத்தவும். படி 3: பாதுகாப்பை சரிபார் என்பதை அழுத்தி எச்சரிக்கைகளைக் கேளுங்கள்.",
+    patientTitle: "நோயாளி ஐடி & தொடர் மருந்து கண்காணிப்பு",
+    patientSubtitle: "பல்வேறு மருத்துவர்களின் மருந்துகளுக்கு இடையே உள்ள எதிர்வினைகளைக் கண்டறிய உங்கள் தினசரி மருந்துகளைச் சேமிக்கவும் (பெயர் அல்லது தொலைபேசி எண் சேமிக்கப்படாது).",
+    patientIdPlaceholder: "நோயாளி ஐடி (எ.கா: RX-4829-K)",
+    pinPlaceholder: "4-இலக்க PIN",
+    choosePinPlaceholder: "4–6 இலக்க PIN தேர்வு",
+    loadPatientBtn: "சுயவிவரத்தைத் திற",
+    newPatientBtn: "புதிய நோயாளி ஐடி உருவாக்கு",
+    confirmCreateBtn: "எனது நோயாளி ஐடி உருவாக்கு",
+    consentText: "சீரற்ற நோயாளி ஐடி, மொழி, ஒவ்வாமை, உடல்நல நிலைகள் மற்றும் மருந்துப் பட்டியல் மட்டுமே சேமிக்கப்படும் (பெயர்/எண் இல்லை), எப்போது வேண்டுமானாலும் அழிக்கலாம் என்பதைப் புரிந்துகொள்கிறேன்.",
+    ongoingMedsTitle: "💊 தற்போது எடுக்கும் தொடர் மருந்துகள் (புதிய மருந்துகளுடன் தானாகச் சரிபார்க்கப்படும்)",
+    noOngoingMeds: "இன்னும் தொடர் மருந்துகள் சேமிக்கப்படவில்லை. படி 1/2 இல் மருந்துகளைச் சேர்த்து கீழே சேமிக்கவும்.",
+    markStoppedBtn: "நிறுத்தப்பட்டது",
+    saveNewMedsBtn: "புதிய மருந்துகளைத் தொடர் பட்டியலில் சேமி",
+    syncProfileBtn: "ஒவ்வாமை & மொழியைச் சேமி",
+    stoppedMedsSummary: "நிறைவடைந்த / நிறுத்தப்பட்ட மருந்துகள்",
+    copyCardBtn: "நோயாளி ஐடி அட்டை நகலெடு",
+    lockProfileBtn: "பூட்டு / ஐடி மாற்று",
+    deleteProfileBtn: "சுயவிவரத்தை நிரந்தரமாக அழி",
+    patientCreatedMsg: "நோயாளி ஐடி {id} உருவாக்கப்பட்டது. உங்கள் ஐடி மற்றும் PIN-ஐப் பாதுகாப்பாக எழுதி வைக்கவும்!",
+    patientLoadedMsg: "நோயாளி ஐடி {id} திறக்கப்பட்டது ({n} தொடர் மருந்துகள்).",
+    patientSyncedMsg: "நோயாளி ஐடி {id} இல் தொடர் மருந்துகள் சேமிக்கப்பட்டன.",
+    patientStoppedMsg: "நோயாளி ஐடி {id} இல் மருந்து நிறுத்தப்பட்டதாகக் குறிக்கப்பட்டது.",
+    patientDeletedMsg: "நோயாளி ஐடி {id} மற்றும் அனைத்து மருந்துத் தரவுகளும் நிரந்தரமாக அழிக்கப்பட்டன.",
+    patientCardCopied: "நோயாளி ஐடி அட்டை நகலெடுக்கப்பட்டது (PIN சேர்க்கப்படவில்லை).",
+    confirmDeletePrompt: "நோயாளி ஐடி {id} மற்றும் சேமிக்கப்பட்ட அனைத்து மருந்துகளையும் நிரந்தரமாக அழிக்கவா?",
+    crossAlertTitle: "மருந்துச்சீட்டுகளுக்கு இடையேயான எச்சரிக்கை (புதிய vs தொடர் மருந்துகள்)",
+    crossAlertSubtitle: "இன்றைய புதிய மருந்து உங்கள் தொடர் நோயாளி ஐடி பட்டியலில் உள்ள மருந்துடன் முரண்படுகிறது:",
+    crossInterDesc: "புதிய மருந்து ({newM}) உங்கள் தொடர் மருந்து ({oldM}) உடன் முரண்படுகிறது. எடுப்பதற்கு முன் மருத்துவரைக் கேளுங்கள்.",
+    crossDupDesc: "புதிய மருந்து ({newM}) மற்றும் உங்கள் தொடர் மருந்து ({oldM}) இரண்டிலும் ஒரே மூலப்பொருள் ({ing}) உள்ளது.",
+    crossBadge: "புதிய vs தொடர்",
     recentTitle: "சமீபத்திய சரிபார்ப்புகள் (இந்தச் சாதனத்தில் மட்டும்)",
     clearHistoryBtn: "வரலாற்றை அழி",
     step1Badge: "படி 1",
@@ -529,7 +667,7 @@ const UI_TRANSLATIONS = {
     step2Badge: "படி 2",
     step2Title: "மருந்துகள் & தனிப்பட்ட உடல்நல விவரங்கள்",
     step2Hint: "பெயர் அல்லது நேரத்தை மாற்ற கிளிக் செய்யவும். மஞ்சள் நிறத்தில் உள்ளவற்றைச் சரிபார்க்கவும்.",
-    emptyChips: "இன்னும் மருந்துகள் சேர்க்கப்படவில்லை. மேலே படம் பதிவேற்றவும், கூறவும் அல்லது தட்டச்சு செய்யவும்.",
+    emptyChips: "இன்னும் புதிய மருந்துகள் சேர்க்கப்படவில்லை. மேலே படம் பதிவேற்றவும், கூறவும் அல்லது தட்டச்சு செய்யவும்.",
     profileTitle: "விருப்பம்: ஒவ்வாமைகள் & உடல்நல நிலைகள்",
     profileHint: "கீழே தேர்வு செய்யவும் அல்லது மைக் அழுத்தி உங்கள் உடல்நல நிலையைக் கூறவும்",
     hearOptionsBtn: "விருப்பங்களைக் கேள்",
@@ -644,6 +782,10 @@ const UI_TRANSLATIONS = {
 const state = {
   medicines: [],
   nextId: 1,
+  patient: null,
+  lastCrossAlerts: [],
+  lastCheckOngoingNames: [],
+  lastCheckNewNames: [],
   lastImageBlob: null,
   lastImageName: "prescription.jpg",
   cameraStream: null,
@@ -668,6 +810,28 @@ const autoVoiceBtn = document.getElementById("autoVoiceBtn");
 const largeTextBtn = document.getElementById("largeTextBtn");
 const hearGuideBtn = document.getElementById("hearGuideBtn");
 const stopGlobalAudioBtn = document.getElementById("stopGlobalAudioBtn");
+
+// Patient ID DOM references
+const patientLoggedOutView = document.getElementById("patientLoggedOutView");
+const patientLoggedInView = document.getElementById("patientLoggedInView");
+const activePatientIdBadge = document.getElementById("activePatientIdBadge");
+const patientIdInput = document.getElementById("patientIdInput");
+const patientPinInput = document.getElementById("patientPinInput");
+const loadPatientBtn = document.getElementById("loadPatientBtn");
+const toggleCreatePatientBtn = document.getElementById("toggleCreatePatientBtn");
+const createPatientForm = document.getElementById("createPatientForm");
+const newPatientPinInput = document.getElementById("newPatientPinInput");
+const patientConsentCheck = document.getElementById("patientConsentCheck");
+const createPatientSubmitBtn = document.getElementById("createPatientSubmitBtn");
+const ongoingMedsList = document.getElementById("ongoingMedsList");
+const stoppedMedsDetails = document.getElementById("stoppedMedsDetails");
+const stoppedMedsList = document.getElementById("stoppedMedsList");
+const saveNewMedsBtn = document.getElementById("saveNewMedsBtn");
+const syncProfileBtn = document.getElementById("syncProfileBtn");
+const copyPatientCardBtn = document.getElementById("copyPatientCardBtn");
+const logoutPatientBtn = document.getElementById("logoutPatientBtn");
+const deletePatientBtn = document.getElementById("deletePatientBtn");
+const patientStatus = document.getElementById("patientStatus");
 
 const historyBar = document.getElementById("historyBar");
 const historyItems = document.getElementById("historyItems");
@@ -716,6 +880,8 @@ const resultHeadline = document.getElementById("resultHeadline");
 const resultSummary = document.getElementById("resultSummary");
 const devErrorNote = document.getElementById("devErrorNote");
 const summaryMetrics = document.getElementById("summaryMetrics");
+const crossAlertCard = document.getElementById("crossAlertCard");
+const crossAlertList = document.getElementById("crossAlertList");
 const manualReviewBanner = document.getElementById("manualReviewBanner");
 const patientAlertsCard = document.getElementById("patientAlertsCard");
 const patientAlertsList = document.getElementById("patientAlertsList");
@@ -781,6 +947,264 @@ function setStatus(el, message, isError = false) {
   el.textContent = message;
   el.classList.toggle("status-error", isError);
 }
+
+function updateVerifyButtonState() {
+  const hasNew = state.medicines.some((m) => m.name.trim());
+  const hasOngoing = Boolean(state.patient?.profile?.active_meds?.length);
+  verifyBtn.disabled = state.isVerifying || (!hasNew && !hasOngoing);
+}
+
+// ---------------- PATIENT ID & ONGOING MEDICATION CABINET ----------------
+
+function renderPatientCabinet() {
+  if (!state.patient) {
+    patientLoggedOutView.classList.remove("hidden");
+    patientLoggedInView.classList.add("hidden");
+    activePatientIdBadge.classList.add("hidden");
+    updateVerifyButtonState();
+    return;
+  }
+
+  const profile = state.patient.profile;
+  patientLoggedOutView.classList.add("hidden");
+  patientLoggedInView.classList.remove("hidden");
+  activePatientIdBadge.textContent = `ID: ${profile.patient_id}`;
+  activePatientIdBadge.classList.remove("hidden");
+
+  const active = profile.active_meds || [];
+  if (!active.length) {
+    ongoingMedsList.innerHTML = `<p class="empty-note">${escapeHtml(t("noOngoingMeds"))}</p>`;
+  } else {
+    ongoingMedsList.innerHTML = "";
+    active.forEach((med) => {
+      const pill = document.createElement("div");
+      pill.className = "ongoing-pill";
+      const meta = [med.dosage, med.frequency].filter(Boolean).join(" · ");
+      pill.innerHTML = `<span>💊 ${escapeHtml(med.name)}${meta ? ` <small>(${escapeHtml(meta)})</small>` : ""}</span>`;
+
+      const stopBtn = document.createElement("button");
+      stopBtn.type = "button";
+      stopBtn.className = "ongoing-stop-btn";
+      stopBtn.textContent = t("markStoppedBtn");
+      stopBtn.addEventListener("click", () => stopOngoingMedicine(med.med_id));
+      pill.appendChild(stopBtn);
+      ongoingMedsList.appendChild(pill);
+    });
+  }
+
+  const stopped = profile.stopped_meds || [];
+  if (stopped.length) {
+    stoppedMedsDetails.classList.remove("hidden");
+    stoppedMedsList.innerHTML = stopped
+      .map((m) => `<span class="stopped-pill">${escapeHtml(m.name)}</span>`)
+      .join("");
+  } else {
+    stoppedMedsDetails.classList.add("hidden");
+  }
+
+  updateVerifyButtonState();
+}
+
+function applyLoadedProfileToUi(profile) {
+  if (profile.language && UI_TRANSLATIONS[profile.language]) {
+    languageSelect.value = profile.language;
+    try {
+      localStorage.setItem(STORAGE_KEYS.language, profile.language);
+    } catch (_) {}
+  }
+  document.querySelectorAll('input[name="allergy"]').forEach((cb) => {
+    cb.checked = (profile.allergies || []).includes(cb.value);
+  });
+  document.querySelectorAll('input[name="condition"]').forEach((cb) => {
+    cb.checked = (profile.conditions || []).includes(cb.value);
+  });
+  try {
+    localStorage.setItem(STORAGE_KEYS.lastPatientId, profile.patient_id);
+  } catch (_) {}
+  applyUiLanguage();
+  renderPatientCabinet();
+}
+
+toggleCreatePatientBtn.addEventListener("click", () => {
+  createPatientForm.classList.toggle("hidden");
+  setStatus(patientStatus, "");
+});
+
+createPatientSubmitBtn.addEventListener("click", async () => {
+  const pin = newPatientPinInput.value.trim();
+  const consent = patientConsentCheck.checked;
+  if (!consent) {
+    setStatus(patientStatus, "Please check the privacy consent box first.", true);
+    return;
+  }
+  if (!/^\d{4,6}$/.test(pin)) {
+    setStatus(patientStatus, "PIN must be 4 to 6 digits (numbers only).", true);
+    return;
+  }
+
+  createPatientSubmitBtn.disabled = true;
+  try {
+    const initialMeds = state.medicines
+      .filter((m) => m.name.trim())
+      .map((m) => ({ name: m.name.trim(), dosage: m.dosage || "", frequency: m.frequency || "" }));
+
+    const res = await fetch("/api/patients", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pin,
+        consent_accepted: true,
+        language: languageSelect.value || "en",
+        allergies: getSelectedProfileValues("allergy"),
+        conditions: getSelectedProfileValues("condition"),
+        initial_meds: initialMeds,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Could not create Patient ID.");
+
+    state.patient = { id: data.profile.patient_id, pin, profile: data.profile };
+    newPatientPinInput.value = "";
+    patientConsentCheck.checked = false;
+    createPatientForm.classList.add("hidden");
+    applyLoadedProfileToUi(data.profile);
+    setStatus(patientStatus, t("patientCreatedMsg").replace("{id}", data.profile.patient_id));
+  } catch (err) {
+    setStatus(patientStatus, err.message, true);
+  } finally {
+    createPatientSubmitBtn.disabled = false;
+  }
+});
+
+loadPatientBtn.addEventListener("click", async () => {
+  const pid = patientIdInput.value.trim().toUpperCase();
+  const pin = patientPinInput.value.trim();
+  if (!pid || !pin) {
+    setStatus(patientStatus, "Enter both Patient ID and PIN.", true);
+    return;
+  }
+
+  loadPatientBtn.disabled = true;
+  try {
+    const res = await fetch("/api/patients/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patient_id: pid, pin }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Invalid Patient ID or PIN.");
+
+    state.patient = { id: data.profile.patient_id, pin, profile: data.profile };
+    patientPinInput.value = "";
+    applyLoadedProfileToUi(data.profile);
+    setStatus(
+      patientStatus,
+      t("patientLoadedMsg")
+        .replace("{id}", data.profile.patient_id)
+        .replace("{n}", (data.profile.active_meds || []).length)
+    );
+  } catch (err) {
+    setStatus(patientStatus, err.message, true);
+  } finally {
+    loadPatientBtn.disabled = false;
+  }
+});
+
+async function syncPatientChanges({ addMeds = [], stopMedIds = [], successMsgKey = "patientSyncedMsg" }) {
+  if (!state.patient) return;
+  try {
+    const res = await fetch(`/api/patients/${encodeURIComponent(state.patient.id)}/sync`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pin: state.patient.pin,
+        language: languageSelect.value || "en",
+        allergies: getSelectedProfileValues("allergy"),
+        conditions: getSelectedProfileValues("condition"),
+        add_meds: addMeds,
+        stop_med_ids: stopMedIds,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Could not update profile.");
+
+    state.patient.profile = data.profile;
+    renderPatientCabinet();
+    setStatus(patientStatus, t(successMsgKey).replace("{id}", data.profile.patient_id));
+  } catch (err) {
+    setStatus(patientStatus, err.message, true);
+  }
+}
+
+saveNewMedsBtn.addEventListener("click", () => {
+  const validNew = state.medicines
+    .filter((m) => m.name.trim())
+    .map((m) => ({ name: m.name.trim(), dosage: m.dosage || "", frequency: m.frequency || "" }));
+  if (!validNew.length) {
+    setStatus(patientStatus, t("emptyChips"), true);
+    return;
+  }
+  syncPatientChanges({ addMeds: validNew, successMsgKey: "patientSyncedMsg" });
+});
+
+syncProfileBtn.addEventListener("click", () => {
+  syncPatientChanges({ addMeds: [], successMsgKey: "patientSyncedMsg" });
+});
+
+async function stopOngoingMedicine(medId) {
+  await syncPatientChanges({ stopMedIds: [medId], successMsgKey: "patientStoppedMsg" });
+}
+
+copyPatientCardBtn.addEventListener("click", async () => {
+  if (!state.patient) return;
+  const p = state.patient.profile;
+  const activeList = (p.active_meds || []).map((m) => `- ${m.name} ${m.dosage} ${m.frequency}`.trim()).join("\n") || "- None";
+  const cardText = [
+    `Prescription Safety Patient Card`,
+    `Patient ID: ${p.patient_id}`,
+    `Language: ${p.language.toUpperCase()}`,
+    `Ongoing Medicines:\n${activeList}`,
+    `Note: Enter your private PIN in the app to check new prescriptions against this list.`,
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(cardText);
+    setStatus(patientStatus, t("patientCardCopied"));
+  } catch (err) {
+    setStatus(patientStatus, err.message, true);
+  }
+});
+
+logoutPatientBtn.addEventListener("click", () => {
+  state.patient = null;
+  renderPatientCabinet();
+  setStatus(patientStatus, "");
+});
+
+deletePatientBtn.addEventListener("click", async () => {
+  if (!state.patient) return;
+  const pid = state.patient.id;
+  if (!window.confirm(t("confirmDeletePrompt").replace("{id}", pid))) return;
+
+  try {
+    const res = await fetch(`/api/patients/${encodeURIComponent(pid)}/delete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: state.patient.pin }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Could not delete profile.");
+
+    state.patient = null;
+    patientIdInput.value = "";
+    try {
+      localStorage.removeItem(STORAGE_KEYS.lastPatientId);
+    } catch (_) {}
+    renderPatientCabinet();
+    setStatus(patientStatus, t("patientDeletedMsg").replace("{id}", pid));
+  } catch (err) {
+    setStatus(patientStatus, err.message, true);
+  }
+});
 
 // ---------------- ACCESSIBILITY MODES (AUTO-VOICE + LARGE TEXT) ----------------
 
@@ -914,6 +1338,7 @@ function applyUiLanguage() {
     setStatus(voiceStatus, t(state.voiceStatusKey));
   }
 
+  renderPatientCabinet();
   renderChips();
   if (state.lastResponse) {
     renderDashboard(state.lastResponse, state.lastLatencyMs);
@@ -926,9 +1351,12 @@ languageSelect.addEventListener("change", () => {
     localStorage.setItem(STORAGE_KEYS.language, languageSelect.value);
   } catch (_) {}
   applyUiLanguage();
+  const hasAny =
+    state.medicines.some((m) => m.name.trim()) ||
+    Boolean(state.patient?.profile?.active_meds?.length);
   if (
     state.lastResponse &&
-    state.medicines.some((m) => m.name.trim()) &&
+    hasAny &&
     state.lastResponse.language !== languageSelect.value &&
     !state.isVerifying
   ) {
@@ -1012,11 +1440,11 @@ function addFromCommaText(rawText, { needsConfirmation = false, source = "manual
 function renderChips() {
   if (!state.medicines.length) {
     chipsContainer.innerHTML = `<p class="empty-note">${escapeHtml(t("emptyChips"))}</p>`;
-    verifyBtn.disabled = true;
+    updateVerifyButtonState();
     return;
   }
 
-  verifyBtn.disabled = state.isVerifying;
+  updateVerifyButtonState();
   chipsContainer.innerHTML = "";
   const freqOptions = getFreqOptions();
   const knownVals = new Set(freqOptions.map((o) => o.value));
@@ -1031,6 +1459,7 @@ function renderChips() {
     input.value = item.name;
     input.addEventListener("input", (e) => {
       item.name = e.target.value;
+      updateVerifyButtonState();
     });
     chip.appendChild(input);
 
@@ -1098,7 +1527,7 @@ function getSelectedProfileValues(inputName) {
   );
 }
 
-// ---------------- VOICE-ASSISTED HEALTH PROFILE (ZERO-READING SUPPORT) ----------------
+// ---------------- VOICE-ASSISTED HEALTH PROFILE ----------------
 
 hearProfileOptionsBtn.addEventListener("click", () => {
   speakAudioText(t("profileOptionsSpeech"), languageSelect.value || "en");
@@ -1196,12 +1625,8 @@ async function runOcrExtraction(blob, filename) {
     });
     const data = await res.json();
 
-    if (!res.ok) {
-      throw new Error(data.detail || t("ocrBusyStatus"));
-    }
-    if (!data.available) {
-      throw new Error(t("ocrBusyStatus"));
-    }
+    if (!res.ok) throw new Error(data.detail || t("ocrBusyStatus"));
+    if (!data.available) throw new Error(t("ocrBusyStatus"));
 
     const extracted = data.extracted_medicines || [];
     if (!extracted.length) {
@@ -1271,9 +1696,7 @@ capturePhotoBtn.addEventListener("click", () => {
 
   captureCanvas.toBlob(
     (blob) => {
-      if (blob) {
-        handleImageSelected(blob, "webcam_prescription.jpg");
-      }
+      if (blob) handleImageSelected(blob, "webcam_prescription.jpg");
     },
     "image/jpeg",
     0.92
@@ -1307,9 +1730,7 @@ dropZone.addEventListener("drop", (e) => {
 });
 
 reExtractBtn.addEventListener("click", () => {
-  if (state.lastImageBlob) {
-    runOcrExtraction(state.lastImageBlob, state.lastImageName);
-  }
+  if (state.lastImageBlob) runOcrExtraction(state.lastImageBlob, state.lastImageName);
 });
 
 // ---------------- MANUAL & VOICE INPUT ----------------
@@ -1347,6 +1768,7 @@ clearAllBtn.addEventListener("click", () => {
   state.medicines = [];
   state.lastResponse = null;
   state.lastLatencyMs = null;
+  state.lastCrossAlerts = [];
   state.voiceStatusKey = null;
   document.querySelectorAll('input[name="allergy"], input[name="condition"]').forEach((cb) => {
     cb.checked = false;
@@ -1403,11 +1825,99 @@ voiceInputBtn.addEventListener("click", () => {
   recognition.start();
 });
 
-// ---------------- VERIFY SAFETY ----------------
+// ---------------- CROSS-PRESCRIPTION CONFLICT DETECTION ----------------
+
+function computeCrossPrescriptionAlerts(report, ongoingNames, newNames) {
+  if (!ongoingNames.length || !newNames.length) return [];
+
+  const ongoingSet = new Set(ongoingNames.map((n) => n.trim().toLowerCase()));
+  const newSet = new Set(newNames.map((n) => n.trim().toLowerCase()));
+
+  const ingOrigins = new Map();
+  (report.normalized_drugs || []).forEach((d) => {
+    if (!d.found || !d.ingredient_name) return;
+    const ingKey = canonicalDrugKey(d.ingredient_name);
+    if (!ingOrigins.has(ingKey)) {
+      ingOrigins.set(ingKey, { ongoing: [], newlyAdded: [] });
+    }
+    const bucket = ingOrigins.get(ingKey);
+    const inputLower = String(d.input_name || "").trim().toLowerCase();
+    if (ongoingSet.has(inputLower)) bucket.ongoing.push(d.input_name);
+    if (newSet.has(inputLower)) bucket.newlyAdded.push(d.input_name);
+  });
+
+  const alerts = [];
+
+  (report.interactions || []).forEach((inter) => {
+    if (inter.severity !== "Major" && inter.severity !== "Moderate") return;
+    const keyA = canonicalDrugKey(inter.drug_a);
+    const keyB = canonicalDrugKey(inter.drug_b);
+    const origA = ingOrigins.get(keyA);
+    const origB = ingOrigins.get(keyB);
+    if (!origA || !origB) return;
+
+    if (origA.newlyAdded.length && origB.ongoing.length) {
+      alerts.push({
+        type: "interaction",
+        severity: inter.severity,
+        newMed: origA.newlyAdded.join(", "),
+        oldMed: origB.ongoing.join(", "),
+        source: `${inter.source} (${inter.ddinter_id_a} - ${inter.ddinter_id_b})`,
+      });
+    } else if (origB.newlyAdded.length && origA.ongoing.length) {
+      alerts.push({
+        type: "interaction",
+        severity: inter.severity,
+        newMed: origB.newlyAdded.join(", "),
+        oldMed: origA.ongoing.join(", "),
+        source: `${inter.source} (${inter.ddinter_id_a} - ${inter.ddinter_id_b})`,
+      });
+    }
+  });
+
+  (report.duplicate_ingredients || []).forEach((dup) => {
+    const inputs = dup.matched_inputs || [];
+    const oldMatches = inputs.filter((x) => ongoingSet.has(x.trim().toLowerCase()));
+    const newMatches = inputs.filter((x) => newSet.has(x.trim().toLowerCase()));
+    if (oldMatches.length && newMatches.length) {
+      alerts.push({
+        type: "duplicate",
+        severity: "Moderate",
+        ingredient: dup.ingredient_name,
+        newMed: newMatches.join(", "),
+        oldMed: oldMatches.join(", "),
+        source: "NIH RxNorm Active Ingredient Check",
+      });
+    }
+  });
+
+  return alerts;
+}
+
+// ---------------- VERIFY SAFETY (MERGES ONGOING CABINET + TODAY'S NEW MEDS) ----------------
 
 async function runSafetyCheck({ scrollToResults = true } = {}) {
-  const validItems = state.medicines.filter((m) => m.name.trim());
-  if (!validItems.length || state.isVerifying) return;
+  const newItems = state.medicines
+    .filter((m) => m.name.trim())
+    .map((m) => ({ name: m.name.trim(), dosage: m.dosage || "", frequency: m.frequency || "" }));
+
+  const ongoingItems = (state.patient?.profile?.active_meds || []).map((m) => ({
+    name: m.name.trim(),
+    dosage: m.dosage || "",
+    frequency: m.frequency || "",
+  }));
+
+  const mergedSchedules = [];
+  const seenLower = new Set();
+  [...ongoingItems, ...newItems].forEach((item) => {
+    const key = item.name.toLowerCase();
+    if (!seenLower.has(key)) {
+      seenLower.add(key);
+      mergedSchedules.push(item);
+    }
+  });
+
+  if (!mergedSchedules.length || state.isVerifying) return;
 
   stopSpeaking();
   state.isVerifying = true;
@@ -1417,18 +1927,13 @@ async function runSafetyCheck({ scrollToResults = true } = {}) {
 
   const allergies = getSelectedProfileValues("allergy");
   const conditions = getSelectedProfileValues("condition");
-  const schedules = validItems.map((m) => ({
-    name: m.name.trim(),
-    dosage: m.dosage || "",
-    frequency: m.frequency || "",
-  }));
 
   const payload = {
-    medicines: validItems.map((m) => m.name.trim()),
+    medicines: mergedSchedules.map((m) => m.name),
     language: languageSelect.value,
     allergies,
     conditions,
-    medicine_schedules: schedules,
+    medicine_schedules: mergedSchedules,
   };
 
   try {
@@ -1439,22 +1944,27 @@ async function runSafetyCheck({ scrollToResults = true } = {}) {
     });
     const latencyMs = res.headers.get("X-Process-Time-Ms");
     const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.detail || "Safety check failed.");
-    }
+    if (!res.ok) throw new Error(data.detail || "Safety check failed.");
 
     state.lastResponse = data;
     state.lastLatencyMs = latencyMs;
-    saveToHistory({ medicines: schedules, allergies, conditions });
+    state.lastCheckOngoingNames = ongoingItems.map((m) => m.name);
+    state.lastCheckNewNames = newItems.map((m) => m.name);
+    state.lastCrossAlerts = computeCrossPrescriptionAlerts(
+      data.evidence_report,
+      state.lastCheckOngoingNames,
+      state.lastCheckNewNames
+    );
+
+    if (newItems.length) {
+      saveToHistory({ medicines: newItems, allergies, conditions });
+    }
     renderDashboard(data, latencyMs);
     setStatus(verifyStatus, "");
-    if (state.devMode) {
-      loadMetrics();
-    }
+    if (state.devMode) loadMetrics();
     if (scrollToResults) {
       resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    // Auto-Speak results immediately when Auto-Voice Mode is ON
     if (state.autoVoice) {
       const langCode = languageSelect.value || data.language || "en";
       speakAudioText(buildSpeechText(data), langCode, { isResultBanner: true });
@@ -1463,8 +1973,8 @@ async function runSafetyCheck({ scrollToResults = true } = {}) {
     setStatus(verifyStatus, err.message, true);
   } finally {
     state.isVerifying = false;
-    verifyBtn.disabled = !state.medicines.length;
     verifyBtnLabel.textContent = t("verifyBtn");
+    updateVerifyButtonState();
   }
 }
 
@@ -1480,6 +1990,12 @@ function renderDashboard(data, latencyMs) {
   const dailySchedule = data.daily_schedule || null;
   const handoff = data.handoff_receipt || null;
   const risk = report.overall_risk || "NONE_DETECTED";
+  const crossAlerts = computeCrossPrescriptionAlerts(
+    report,
+    state.lastCheckOngoingNames,
+    state.lastCheckNewNames
+  );
+  state.lastCrossAlerts = crossAlerts;
 
   resultsSection.classList.remove("hidden");
   ttsHint.classList.add("hidden");
@@ -1528,17 +2044,36 @@ function renderDashboard(data, latencyMs) {
     `<span class="metric-pill">${escapeHtml(t("metricMatched"))}: ${matchedCount}/${s.total_inputs}</span>`,
   ].join("");
 
-  // Manual review banner
+  if (crossAlerts.length) {
+    crossAlertCard.classList.remove("hidden");
+    crossAlertList.innerHTML = crossAlerts
+      .map((ca) => {
+        const desc =
+          ca.type === "interaction"
+            ? t("crossInterDesc").replace("{newM}", ca.newMed).replace("{oldM}", ca.oldMed)
+            : t("crossDupDesc")
+                .replace("{newM}", ca.newMed)
+                .replace("{oldM}", ca.oldMed)
+                .replace("{ing}", ca.ingredient || "");
+        return `
+          <div class="finding-card sev-${escapeHtml(ca.severity)}">
+            <div class="finding-head">
+              <strong>${escapeHtml(ca.newMed)} ⚡ ${escapeHtml(ca.oldMed)}</strong>
+              <span class="sev-badge sev-${escapeHtml(ca.severity)}">${escapeHtml(t("crossBadge"))} · ${escapeHtml(localizedSeverity(ca.severity))}</span>
+            </div>
+            <div>${escapeHtml(desc)}</div>
+            <div class="finding-source">${escapeHtml(t("sourceLabel"))}: ${escapeHtml(ca.source)}</div>
+          </div>`;
+      })
+      .join("");
+  } else {
+    crossAlertCard.classList.add("hidden");
+  }
+
   const reviewReasons = [];
-  if (exp.available && exp.manual_review_note) {
-    reviewReasons.push(exp.manual_review_note);
-  }
-  if (report.unresolved_medicines?.length) {
-    reviewReasons.push(report.unresolved_medicines.join(", "));
-  }
-  if (report.graph_unmatched_drugs?.length) {
-    reviewReasons.push(report.graph_unmatched_drugs.join(", "));
-  }
+  if (exp.available && exp.manual_review_note) reviewReasons.push(exp.manual_review_note);
+  if (report.unresolved_medicines?.length) reviewReasons.push(report.unresolved_medicines.join(", "));
+  if (report.graph_unmatched_drugs?.length) reviewReasons.push(report.graph_unmatched_drugs.join(", "));
 
   if (report.requires_manual_review || reviewReasons.length) {
     manualReviewBanner.classList.remove("hidden");
@@ -1549,7 +2084,6 @@ function renderDashboard(data, latencyMs) {
     manualReviewBanner.classList.add("hidden");
   }
 
-  // Personal Allergy / Condition Alerts
   if (patientAlerts.length) {
     patientAlertsCard.classList.remove("hidden");
     patientAlertsList.innerHTML = patientAlerts
@@ -1569,7 +2103,6 @@ function renderDashboard(data, latencyMs) {
     patientAlertsCard.classList.add("hidden");
   }
 
-  // Interaction cards
   const alerts =
     exp.available && exp.interaction_alerts?.length
       ? exp.interaction_alerts
@@ -1601,7 +2134,6 @@ function renderDashboard(data, latencyMs) {
       .join("");
   }
 
-  // Duplicate active ingredients
   const dups =
     exp.available && exp.duplicate_salt_alerts?.length
       ? exp.duplicate_salt_alerts
@@ -1629,7 +2161,6 @@ function renderDashboard(data, latencyMs) {
       .join("");
   }
 
-  // Emergency Home Red-Flag Warning Signs
   if (redFlags.length) {
     redFlagCard.classList.remove("hidden");
     redFlagList.innerHTML = redFlags
@@ -1647,7 +2178,6 @@ function renderDashboard(data, latencyMs) {
     redFlagCard.classList.add("hidden");
   }
 
-  // Visual Daily Pill Schedule (with Sun / Moon / Food pictograms)
   if (dailySchedule) {
     const slotDefs = [
       { key: "morning", icon: "🌅", label: t("slotMorning") },
@@ -1684,7 +2214,6 @@ function renderDashboard(data, latencyMs) {
     scheduleCard.classList.add("hidden");
   }
 
-  // Questions for doctor
   if (exp.available && exp.questions_for_doctor?.length) {
     questionsCard.classList.remove("hidden");
     questionsList.innerHTML = exp.questions_for_doctor
@@ -1694,20 +2223,20 @@ function renderDashboard(data, latencyMs) {
     questionsCard.classList.add("hidden");
   }
 
-  // Doctor / Pharmacist / WhatsApp Handoff Receipt
   if (handoff) {
     handoffCard.classList.remove("hidden");
     const localTime = new Date(handoff.timestamp_utc).toLocaleString();
     handoffMeta.textContent = `${t("handoffSubtitle")} · ${localTime}`;
     hashBadge.textContent = `SHA-256: ${handoff.short_id}`;
-    handoffPreview.textContent = handoff.shareable_text;
-    whatsappShareLink.href = `https://wa.me/?text=${encodeURIComponent(handoff.shareable_text)}`;
+    const pidHeader = state.patient ? `Patient ID: ${state.patient.id}\n` : "";
+    const fullHandoff = pidHeader + handoff.shareable_text;
+    handoffPreview.textContent = fullHandoff;
+    whatsappShareLink.href = `https://wa.me/?text=${encodeURIComponent(fullHandoff)}`;
     setStatus(handoffStatus, "");
   } else {
     handoffCard.classList.add("hidden");
   }
 
-  // Expandable citations: RxNorm
   rxnormTableWrap.innerHTML = `
     <table>
       <thead>
@@ -1737,7 +2266,6 @@ function renderDashboard(data, latencyMs) {
       </tbody>
     </table>`;
 
-  // Expandable citations: DDInter 2.0
   if (!report.interactions?.length) {
     ddinterTableWrap.innerHTML = `<p class="empty-note">${escapeHtml(t("noDdinter"))}</p>`;
   } else {
@@ -1767,7 +2295,6 @@ function renderDashboard(data, latencyMs) {
       </table>`;
   }
 
-  // Expandable citations: OpenFDA
   const foundLabels = (report.fda_evidence || []).filter((f) => f.found);
   if (!foundLabels.length) {
     fdaEvidenceWrap.innerHTML = `<p class="empty-note">${escapeHtml(t("noFda"))}</p>`;
@@ -1860,9 +2387,8 @@ exportIcsBtn.addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
-// Handoff buttons
 copyHandoffBtn.addEventListener("click", async () => {
-  const text = state.lastResponse?.handoff_receipt?.shareable_text;
+  const text = handoffPreview.textContent;
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
@@ -1899,11 +2425,23 @@ function buildSpeechText(data) {
   const parts = [];
   if (exp?.available) {
     parts.push(exp.headline, exp.risk_summary);
+  } else {
+    parts.push(resultHeadline.textContent, resultSummary.textContent);
+  }
+  (state.lastCrossAlerts || []).forEach((ca) => {
+    const desc =
+      ca.type === "interaction"
+        ? t("crossInterDesc").replace("{newM}", ca.newMed).replace("{oldM}", ca.oldMed)
+        : t("crossDupDesc")
+            .replace("{newM}", ca.newMed)
+            .replace("{oldM}", ca.oldMed)
+            .replace("{ing}", ca.ingredient || "");
+    parts.push(desc);
+  });
+  if (exp?.available) {
     (exp.interaction_alerts || []).forEach((a) => parts.push(`${a.drugs}. ${a.plain_explanation}`));
     (exp.duplicate_salt_alerts || []).forEach((d) => parts.push(d.plain_explanation));
     if (exp.manual_review_note) parts.push(exp.manual_review_note);
-  } else {
-    parts.push(resultHeadline.textContent, resultSummary.textContent);
   }
   (data?.patient_alerts || []).forEach((a) => parts.push(`${a.title}. ${a.reason}`));
   (data?.red_flag_warnings || []).forEach((rf) => {
@@ -1919,7 +2457,6 @@ function splitIntoSpeechChunks(rawText) {
   if (!clean) return [];
   if (clean.length <= 240) return [clean];
 
-  // Splits cleanly on English/Telugu/Tamil periods, Devanagari danda (।), ?, !
   const sentences = (clean.match(/[^.।!?]+[.।!?]*\s*/g) || [clean])
     .map((s) => s.trim())
     .filter(Boolean);
@@ -1933,7 +2470,6 @@ function splitIntoSpeechChunks(rawText) {
   const chunks = [];
   let current = "";
   for (const sentence of sentences) {
-    // Keep Chunk 1 short (~220 chars) for fast Time-to-First-Audio; bundle later sentences
     const limit = chunks.length === 0 ? 220 : 950;
     if (current && current.length + 1 + sentence.length > limit) {
       chunks.push(current.trim());
@@ -1948,18 +2484,14 @@ function splitIntoSpeechChunks(rawText) {
 
 async function fetchTtsBlob(chunkText, langCode) {
   const cacheKey = `${langCode}::${chunkText}`;
-  if (audioBlobCache.has(cacheKey)) {
-    return audioBlobCache.get(cacheKey);
-  }
+  if (audioBlobCache.has(cacheKey)) return audioBlobCache.get(cacheKey);
 
   const res = await fetch("/api/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: chunkText, language: langCode }),
   });
-  if (!res.ok) {
-    throw new Error(`TTS returned ${res.status}`);
-  }
+  if (!res.ok) throw new Error(`TTS returned ${res.status}`);
 
   const engine = res.headers.get("X-TTS-Engine") || "backend-tts";
   const blob = await res.blob();
@@ -2104,7 +2636,6 @@ async function speakAudioText(text, langCode, { isResultBanner = false } = {}) {
       const currentEntry = await nextPromise;
       if (mySession !== speechSessionId) return;
 
-      // Prefetch the next chunk silently while the current chunk is playing
       if (i + 1 < chunks.length) {
         nextPromise = fetchTtsBlob(chunks[i + 1], langCode).catch(() => null);
       }
@@ -2121,9 +2652,7 @@ async function speakAudioText(text, langCode, { isResultBanner = false } = {}) {
       if (outcome === "cancelled" || mySession !== speechSessionId) return;
     }
 
-    if (mySession === speechSessionId) {
-      stopSpeaking();
-    }
+    if (mySession === speechSessionId) stopSpeaking();
   } catch (_) {
     if (mySession !== speechSessionId) return;
     readAloudBtn.disabled = false;
@@ -2151,13 +2680,17 @@ if ("speechSynthesis" in window) {
   window.speechSynthesis.getVoices();
 }
 
-// Restore persisted accessibility preferences & language on load
+// Restore persisted accessibility preferences, language, and last Patient ID hint
 try {
   state.largeText = localStorage.getItem(STORAGE_KEYS.largeText) === "1";
   state.autoVoice = localStorage.getItem(STORAGE_KEYS.autoVoice) === "1";
   const savedLang = localStorage.getItem(STORAGE_KEYS.language);
   if (savedLang && UI_TRANSLATIONS[savedLang]) {
     languageSelect.value = savedLang;
+  }
+  const savedPid = localStorage.getItem(STORAGE_KEYS.lastPatientId);
+  if (savedPid) {
+    patientIdInput.value = savedPid;
   }
 } catch (_) {}
 
