@@ -38,3 +38,19 @@ This system **never asks an LLM to guess medical risks**.
                         │
                         ▼
   [Grounded Multilingual Explainer + edge-tts Audio]
+
+## Reproducibility & TTS Fallback
+
+- **Local Indian Brand Database:** `backend/data/indian_brands.db` (242K+ Indian brands, ~28 MB SQLite) is rebuilt via:
+  ```bash
+  python scripts/build_indian_brands_db.py
+  ```
+- **Voice Output (Optional API Key):** Set `SARVAM_API_KEY` in `.env` to use Sarvam AI TTS (`en-IN`, `hi-IN`, `te-IN`, `ta-IN`). When `SARVAM_API_KEY` is unset or unreachable, `backend/core/tts.py` automatically returns `provider: "web_speech_fallback"` so the UI falls back to browser `speechSynthesis`.
+- **Verification:** Run `PYTHONUTF8=1 python -m pytest -v` (current baseline: 13 passed).
+- **Clinical Boundary:** Deterministic alias resolution, FDC unpacking, and duplicate-salt warnings assist prescription review only; they do not diagnose conditions or replace physician/pharmacist sign-off.
+
+## Future Roadmap
+
+- **Documented-Profile Cross-Checking (Patient ID):** Attach user- or clinician-entered `allergies`, `conditions`, and `active_meds` to the existing PIN-hashed, DPDP-consent Patient ID store (`patient_store`), then cross-check newly scanned prescriptions against documented history alongside duplicate-salt checks.
+- **Deterministic Drug-Food Precautions:** Add rule-based salt-to-food cautions inside `safety_engine.py` across `en`, `hi`, `te`, and `ta` (for example: consistent vitamin K greens intake with warfarin, alcohol caution with acetaminophen, dairy/calcium spacing with thyroid meds and certain antibiotics).
+- **Explicit Out-of-Scope Boundaries:** No "body scanning" to discover unknown biological allergies and no automated full personalized diet/meal-plan prescriptions (those require labs, skin/blood tests, and licensed clinical care).
