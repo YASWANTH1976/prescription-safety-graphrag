@@ -2083,18 +2083,38 @@ function computeCrossPrescriptionAlerts(report, ongoingNames, newNames) {
 
   const ingOrigins = new Map();
   (report.normalized_drugs || []).forEach((d) => {
-    if (!d.found || !d.ingredient_name) return;
-    const ingKey = canonicalDrugKey(d.ingredient_name);
-    if (!ingOrigins.has(ingKey)) {
-      ingOrigins.set(ingKey, { ongoing: [], newlyAdded: [] });
-    }
-    const bucket = ingOrigins.get(ingKey);
-    const inputLower = String(d.input_name || "").trim().toLowerCase();
-    if (ongoingSet.has(inputLower)) bucket.ongoing.push(d.input_name);
-    if (newSet.has(inputLower)) bucket.newlyAdded.push(d.input_name);
+    const ings = Array.isArray(d.ingredients) && d.ingredients.length
+      ? d.ingredients
+      : d.ingredient_name
+        ? [d.ingredient_name]
+        : [];
+    if (!d.found || !ings.length) return;
+
+    const inputName = String(d.input_name || "").trim();
+    const inputLower = inputName.toLowerCase();
+    ings.forEach((ing) => {
+      const ingKey = canonicalDrugKey(ing);
+      if (!ingKey) return;
+      if (!ingOrigins.has(ingKey)) {
+        ingOrigins.set(ingKey, { ongoing: [], newlyAdded: [] });
+      }
+      const bucket = ingOrigins.get(ingKey);
+      if (ongoingSet.has(inputLower) && !bucket.ongoing.includes(inputName)) {
+        bucket.ongoing.push(inputName);
+      }
+      if (newSet.has(inputLower) && !bucket.newlyAdded.includes(inputName)) {
+        bucket.newlyAdded.push(inputName);
+      }
+    });
   });
 
   const alerts = [];
+  const seenKeys = new Set();
+  const pushUnique = (dedupeKey, alert) => {
+    if (seenKeys.has(dedupeKey)) return;
+    seenKeys.add(dedupeKey);
+    alerts.push(alert);
+  };
 
   (report.interactions || []).forEach((inter) => {
     if (inter.severity !== "Major" && inter.severity !== "Moderate") return;
@@ -2104,20 +2124,25 @@ function computeCrossPrescriptionAlerts(report, ongoingNames, newNames) {
     const origB = ingOrigins.get(keyB);
     if (!origA || !origB) return;
 
+    const pairKey = [keyA, keyB].sort().join("|");
     if (origA.newlyAdded.length && origB.ongoing.length) {
-      alerts.push({
+      const newMed = origA.newlyAdded.join(", ");
+      const oldMed = origB.ongoing.join(", ");
+      pushUnique(`inter|${pairKey}|${newMed.toLowerCase()}|${oldMed.toLowerCase()}`, {
         type: "interaction",
         severity: inter.severity,
-        newMed: origA.newlyAdded.join(", "),
-        oldMed: origB.ongoing.join(", "),
+        newMed,
+        oldMed,
         source: `${inter.source} (${inter.ddinter_id_a} - ${inter.ddinter_id_b})`,
       });
     } else if (origB.newlyAdded.length && origA.ongoing.length) {
-      alerts.push({
+      const newMed = origB.newlyAdded.join(", ");
+      const oldMed = origA.ongoing.join(", ");
+      pushUnique(`inter|${pairKey}|${newMed.toLowerCase()}|${oldMed.toLowerCase()}`, {
         type: "interaction",
         severity: inter.severity,
-        newMed: origB.newlyAdded.join(", "),
-        oldMed: origA.ongoing.join(", "),
+        newMed,
+        oldMed,
         source: `${inter.source} (${inter.ddinter_id_a} - ${inter.ddinter_id_b})`,
       });
     }
@@ -2125,15 +2150,18 @@ function computeCrossPrescriptionAlerts(report, ongoingNames, newNames) {
 
   (report.duplicate_ingredients || []).forEach((dup) => {
     const inputs = dup.matched_inputs || [];
-    const oldMatches = inputs.filter((x) => ongoingSet.has(x.trim().toLowerCase()));
-    const newMatches = inputs.filter((x) => newSet.has(x.trim().toLowerCase()));
+    const oldMatches = [...new Set(inputs.filter((x) => ongoingSet.has(x.trim().toLowerCase())))];
+    const newMatches = [...new Set(inputs.filter((x) => newSet.has(x.trim().toLowerCase())))];
     if (oldMatches.length && newMatches.length) {
-      alerts.push({
+      const ingKey = canonicalDrugKey(dup.ingredient_name || "");
+      const newMed = newMatches.join(", ");
+      const oldMed = oldMatches.join(", ");
+      pushUnique(`dup|${ingKey}|${newMed.toLowerCase()}|${oldMed.toLowerCase()}`, {
         type: "duplicate",
         severity: "Moderate",
         ingredient: dup.ingredient_name,
-        newMed: newMatches.join(", "),
-        oldMed: oldMatches.join(", "),
+        newMed,
+        oldMed,
         source: "NIH RxNorm Active Ingredient Check",
       });
     }

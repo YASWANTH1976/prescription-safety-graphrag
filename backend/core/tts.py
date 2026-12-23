@@ -1,73 +1,72 @@
-import os
-import httpx
+import asyncio
+import io
 
-SARVAM_TTS_URL = os.getenv("SARVAM_TTS_URL", "https://api.sarvam.ai/text-to-speech")
-LANG_TO_BCP47 = {
-    "en": "en-IN",
-    "hi": "hi-IN",
-    "te": "te-IN",
-    "ta": "ta-IN",
+EDGE_VOICES = {
+    "en": "en-IN-NeerjaNeural",
+    "hi": "hi-IN-SwaraNeural",
+    "te": "te-IN-ShrutiNeural",
+    "ta": "ta-IN-PallaviNeural",
+}
+
+GTTS_LANGS = {
+    "en": ("en", "co.in"),
+    "hi": ("hi", "com"),
+    "te": ("te", "com"),
+    "ta": ("ta", "com"),
 }
 
 
-async def synthesize_speech(text: str, lang: str = "en", speaker: str = "meera") -> dict:
+async def _synth_edge_tts(text: str, lang_code: str) -> bytes:
+    import edge_tts
+
+    voice = EDGE_VOICES[lang_code]
+    communicate = edge_tts.Communicate(text, voice)
+    chunks: list[bytes] = []
+    async for chunk in communicate.stream():
+        if chunk.get("type") == "audio" and chunk.get("data"):
+            chunks.append(chunk["data"])
+    audio = b"".join(chunks)
+    if not audio:
+        raise RuntimeError("edge-tts returned empty audio")
+    return audio
+
+
+def _synth_gtts_sync(text: str, lang_code: str) -> bytes:
+    from gtts import gTTS
+
+    g_lang, tld = GTTS_LANGS[lang_code]
+    buf = io.BytesIO()
+    gTTS(text=text, lang=g_lang, tld=tld).write_to_fp(buf)
+    audio = buf.getvalue()
+    if not audio:
+        raise RuntimeError("gTTS returned empty audio")
+    return audio
+
+
+async def synthesize_speech(text: str, lang: str = "en") -> tuple[bytes, str]:
     clean_text = (text or "").strip()
-    target_lang = LANG_TO_BCP47.get((lang or "en").lower(), "en-IN")
-    api_key = os.getenv("SARVAM_API_KEY", "").strip()
-
     if not clean_text:
-        return {
-            "provider": "none",
-            "audio_base64": None,
-            "fallback": "web_speech",
-            "language_code": target_lang,
-        }
+        raise ValueError("Text is required for speech synthesis.")
 
-    if not api_key:
-        return {
-            "provider": "web_speech_fallback",
-            "audio_base64": None,
-            "fallback": "speechSynthesis",
-            "language_code": target_lang,
-            "reason": "SARVAM_API_KEY not configured",
-        }
+    lang_code = (lang or "en").strip().lower()[:2]
+    if lang_code not in EDGE_VOICES:
+        lang_code = "en"
 
-    payload = {
-        "inputs": [clean_text[:500]],
-        "target_language_code": target_lang,
-        "speaker": speaker,
-        "model": "bulbul:v1",
-    }
-    headers = {
-        "api-subscription-key": api_key,
-        "Content-Type": "application/json",
-    }
+    edge_err: Exception | None = None
+    try:
+        audio = await asyncio.wait_for(
+            _synth_edge_tts(clean_text, lang_code), timeout=10.0
+        )
+        return audio, f"edge-tts ({EDGE_VOICES[lang_code]})"
+    except Exception as exc:
+        edge_err = exc
 
     try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
-            resp = await client.post(SARVAM_TTS_URL, json=payload, headers=headers)
-            resp.raise_for_status()
-            data = resp.json()
-            audios = data.get("audios") or []
-            if audios:
-                return {
-                    "provider": "sarvam",
-                    "audio_base64": audios[0],
-                    "mime_type": "audio/wav",
-                    "language_code": target_lang,
-                }
-    except Exception as exc:
-        return {
-            "provider": "web_speech_fallback",
-            "audio_base64": None,
-            "fallback": "speechSynthesis",
-            "language_code": target_lang,
-            "reason": str(exc),
-        }
-
-    return {
-        "provider": "web_speech_fallback",
-        "audio_base64": None,
-        "fallback": "speechSynthesis",
-        "language_code": target_lang,
-    }
+        audio = await asyncio.wait_for(
+            asyncio.to_thread(_synth_gtts_sync, clean_text, lang_code), timeout=12.0
+        )
+        return audio, f"gTTS ({lang_code})"
+    except Exception as gtts_err:
+        raise RuntimeError(
+            f"All TTS engines failed: edge-tts={edge_err}; gTTS={gtts_err}"
+        ) from gtts_err
