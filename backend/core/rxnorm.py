@@ -269,10 +269,11 @@ async def _rxnorm_resolve_single(client: httpx.AsyncClient, query: str) -> dict[
 async def resolve_medicine(client: httpx.AsyncClient, raw_name: str) -> dict[str, Any]:
     """
     Resolve a medicine input (single brand, 2-salt FDC, or generic salt) into normalized
-    active ingredients. Checks the local 242K+ Indian brand SQLite DB first, then RxNorm.
+    active ingredients. Checks the local 242K+ Indian brand SQLite DB first, then curated
+    Indian/Indic brand aliases, then RxNorm.
     """
     name = (raw_name or "").strip()
-    cache_key = stable_cache_key("norm_v2", name.lower())
+    cache_key = stable_cache_key("norm_v3", name.lower())
     cached = _cache_get(cache_key)
     if cached is not None:
         return dict(cached)
@@ -298,7 +299,33 @@ async def resolve_medicine(client: httpx.AsyncClient, raw_name: str) -> dict[str
         _cache_set(cache_key, result)
         return dict(result)
 
-    # 2. RxNorm lookup on raw name, then cleaned name
+    # 2. Curated Indian brand & Indic-script aliases BEFORE US RxNorm
+    # (prevents US RxNorm collisions like Indian Crocin -> saffron carotenoid)
+    alias_ing, alias_key = _resolve_brand_alias(name)
+    if alias_ing and alias_key:
+        rx_alias = await _rxnorm_resolve_single(client, alias_ing)
+        if rx_alias.get("found") and str(rx_alias.get("ingredient_name") or "").strip():
+            ing_name = str(rx_alias.get("ingredient_name")).strip()
+            result = {
+                "input_name": name,
+                "found": True,
+                "rxcui": rx_alias.get("rxcui") or "",
+                "ingredient_rxcui": rx_alias.get("ingredient_rxcui") or "",
+                "ingredient_name": ing_name,
+                "ingredients": [ing_name],
+                "is_combination": False,
+                "match_method": "indian_brand_alias",
+                "alias_used": alias_key,
+                "source_url": rx_alias.get("source_url") or "",
+                "price_inr": None,
+            }
+        else:
+            result = _fallback_alias_entry(name, alias_ing)
+            result["alias_used"] = alias_key
+        _cache_set(cache_key, result)
+        return dict(result)
+
+    # 3. RxNorm lookup on raw name, then cleaned name
     rx = await _rxnorm_resolve_single(client, name)
     if not rx.get("found"):
         cleaned = _strip_dosage_noise(name)
@@ -307,15 +334,6 @@ async def resolve_medicine(client: httpx.AsyncClient, raw_name: str) -> dict[str
             if rx_clean.get("found"):
                 rx = rx_clean
                 rx["match_method"] = "rxnorm_cleaned"
-
-    # 3. Curated alias fallback
-    if not rx.get("found"):
-        alias_ing, alias_key = _resolve_brand_alias(name)
-        if alias_ing:
-            result = _fallback_alias_entry(name, alias_ing)
-            result["alias_used"] = alias_key or name
-            _cache_set(cache_key, result)
-            return dict(result)
 
     ing_name = str(rx.get("ingredient_name") or "").strip()
     ingredients = [ing_name] if (rx.get("found") and ing_name) else []
