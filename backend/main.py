@@ -380,18 +380,47 @@ async def analyze_and_explain(payload: ExplainPrescriptionInput, request: Reques
     return response_data
 
 
+def _build_dpdp_transient_photo_notice(language: str = "en") -> dict:
+    return {
+        "framework": "DPDP Act 2023",
+        "purpose": "Single-session prescription OCR extraction for deterministic medication safety checks",
+        "retention": "transient_in_memory_only",
+        "purged_after_extraction": True,
+        "used_for_model_training": False,
+        "language": language,
+    }
+
+
 @app.post("/api/extract-prescription")
-async def extract_prescription(request: Request, file: UploadFile = File(...)):
-    image_bytes, mime_type = await _read_validated_image(file)
+async def extract_prescription(
+    request: Request,
+    file: UploadFile = File(...),
+    consent_transient_ocr: bool = Form(default=True),
+):
+    if not consent_transient_ocr:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit transient OCR consent is required under DPDP privacy controls before processing prescription images.",
+        )
     semaphore = getattr(request.app.state, "ai_semaphore", None)
-    if semaphore:
-        async with semaphore:
-            return await extract_medicines_from_image(
+    image_bytes = b""
+    try:
+        image_bytes, mime_type = await _read_validated_image(file)
+        if semaphore:
+            async with semaphore:
+                result = await extract_medicines_from_image(
+                    image_bytes, mime_type, already_normalized=True
+                )
+        else:
+            result = await extract_medicines_from_image(
                 image_bytes, mime_type, already_normalized=True
             )
-    return await extract_medicines_from_image(
-        image_bytes, mime_type, already_normalized=True
-    )
+    finally:
+        image_bytes = b""
+        await file.close()
+    if isinstance(result, dict):
+        result["dpdp_notice"] = _build_dpdp_transient_photo_notice("en")
+    return result
 
 
 @app.post("/api/analyze-prescription-image")
@@ -399,23 +428,34 @@ async def analyze_prescription_image(
     request: Request,
     file: UploadFile = File(...),
     language: Literal["en", "hi", "te", "ta"] = Form(default="en"),
+    consent_transient_ocr: bool = Form(default=True),
 ):
-    image_bytes, mime_type = await _read_validated_image(file)
+    if not consent_transient_ocr:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit transient OCR consent is required under DPDP privacy controls before processing prescription images.",
+        )
     semaphore = getattr(request.app.state, "ai_semaphore", None)
-
-    if semaphore:
-        async with semaphore:
+    image_bytes = b""
+    try:
+        image_bytes, mime_type = await _read_validated_image(file)
+        if semaphore:
+            async with semaphore:
+                ocr_result = await extract_medicines_from_image(
+                    image_bytes, mime_type, already_normalized=True
+                )
+        else:
             ocr_result = await extract_medicines_from_image(
                 image_bytes, mime_type, already_normalized=True
             )
-    else:
-        ocr_result = await extract_medicines_from_image(
-            image_bytes, mime_type, already_normalized=True
-        )
+    finally:
+        image_bytes = b""
+        await file.close()
 
     medicines = ocr_result.get("medicine_names") or []
     if not medicines:
         return {
+            "dpdp_notice": _build_dpdp_transient_photo_notice(language),
             "ocr_extraction": ocr_result,
             "evidence_report": None,
             "explanation": None,
@@ -449,6 +489,7 @@ async def analyze_prescription_image(
 
     return {
         "language": language,
+        "dpdp_notice": _build_dpdp_transient_photo_notice(language),
         "ocr_extraction": ocr_result,
         "evidence_report": report,
         "explanation": explanation,

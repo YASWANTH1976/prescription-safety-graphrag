@@ -37,7 +37,7 @@ This system **never asks an LLM to guess medical risks**.
   └────────────────────────────────────────────┘
                         │
                         ▼
-  [Grounded Multilingual Explainer + edge-tts Audio]
+  [Grounded Multilingual Explainer + Sarvam AI / Web Speech Audio]
 
 ## Reproducibility & TTS Fallback
 
