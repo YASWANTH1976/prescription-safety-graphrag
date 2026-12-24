@@ -1,9 +1,10 @@
 (() => {
-  if (window.__rxSimliDoctorLoaded) return;
-  window.__rxSimliDoctorLoaded = true;
+  if (window.__rxSimliDoctorV14) return;
+  window.__rxSimliDoctorV14 = true;
 
   const origFetch = window.fetch.bind(window);
   const origPlay = HTMLAudioElement.prototype.play;
+  const LOCALE = { en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" };
 
   const SIM_COPY = {
     en: {
@@ -11,25 +12,43 @@
       btnHide: "\ud83c\udfa5 Hide Video",
       livePill: "LIVE VIDEO",
       standbyPill: "STANDBY (0 MIN USED)",
-      ovTitle: "Photorealistic AI Care Doctor",
-      ovSub: "Click Start Live Video to connect in English, Hindi, Telugu, or Tamil.",
-      title: "\ud83c\udfa5 Live AI Video Doctor",
+      ovTitle: "Live Conversational AI Doctor",
+      ovSub: "Click Start Live Video, then tap Talk to Doctor, type, or tap a quick question.",
+      title: "\ud83c\udfa5 Live AI Video Doctor (2-Way Tablet Q&A)",
       close: "\u2715 Close",
-      sub: "Click-to-start only (auto-stops after 45s idle). While live, clicking Listen / Read Aloud, Cheaper Substitutes, or any 3D Pill speaks directly through the live video doctor with zero double voice.",
+      sub: "Ask about any of 242K Indian tablets, clashes, or cheaper exact-salt substitutes. Unrelated non-medicine questions are politely declined.",
       start: "\u25b6 Start Live Video",
-      greetBtn: "\ud83d\udde3 Greet / Explain Report",
+      micIdle: "\ud83c\udfa4 Talk to Doctor",
+      micLive: "\ud83d\udd34 Listening (click to send)",
+      send: "Ask",
       end: "\u23f9 End Call",
-      readyLog: "Ready \u2014 click Start Live Video when you want to speak face-to-face.",
+      autoLabel: "Auto-listen after doctor replies (continuous conversation)",
+      askPh: "Ask about any tablet (e.g. Dolo 650 and Crocin clash? / Cheaper for Augmentin 625?)...",
+      youLbl: "You",
+      docLbl: "Doctor",
+      chips: [
+        { label: "Dolo 650 + Crocin clash?", q: "Can I take Dolo 650 and Crocin together?" },
+        { label: "Cheaper for Augmentin 625?", q: "Tell me about Augmentin 625 and cheaper option" },
+        { label: "Pan 40 timing?", q: "When should I take Pan 40 tablet?" },
+        { label: "Test off-topic (Cricket)", q: "Who won the cricket match yesterday?" },
+      ],
+      readyLog: "Ready \u2014 start live video or ask a tablet question below.",
       reqToken: "Requesting secure video session...",
       loadingClient: "Loading live video client...",
       connecting: "Connecting photorealistic video stream...",
-      liveLog: "Live! Click Explain Report, Cheaper Substitutes, or Read Aloud in your language.",
-      speaking: "Speaking in English...",
-      stopped: "Video stopped. Audio Orb remains active with 0 video minutes used.",
-      ended: "Session ended (free minutes paused).",
-      needStart: "Click Start Live Video first.",
+      liveLog: "Live (up to 3 min idle)! Tap Talk to Doctor, type, or tap a chip below.",
+      speaking: "Doctor is replying...",
+      listening: "Listening... speak clearly, then pause or click the red button to send.",
+      hearingVoice: "Hearing your voice... pause or click the red button to send.",
+      transcribing: "Understanding your voice...",
+      stopped: "Video stopped (0 Simli minutes running). Text/Voice Q&A still works via Audio Orb.",
+      ended: "Video session ended. Click Start Live Video to reconnect.",
+      micNoKey: "Open http://localhost:8001 in Google Chrome for browser voice (or add GEMINI_API_KEY / GROQ_API_KEY in .env for universal mic fallback).",
+      micDenied: "Microphone blocked \u2014 allow Microphone permission in your browser (or open http://localhost:8001 in Google Chrome).",
+      micNoSpeech: "Could not hear clear words \u2014 click Talk to Doctor, speak close to the mic, and pause (or type below).",
+      micNoHw: "No microphone detected on this PC \u2014 type your question or tap a quick chip below.",
       avatars: { doctor: "Doctor", zahra: "Zahra", tina: "Tina", anna: "Anna", daniel: "Daniel" },
-      greeting: "Hello! I am your live AI medicine safety guide. Verify your prescription or search any Indian brand and I will explain clashes and cheaper exact-salt options clearly.",
+      greeting: "Hello! I am your medicine safety doctor. Ask me about any Indian tablet, drug clashes, or cheaper exact-salt substitutes.",
     },
     hi: {
       btnShow: "\ud83c\udfa5 \u0932\u093e\u0907\u0935 AI \u0921\u0949\u0915\u094d\u091f\u0930",
@@ -37,74 +56,128 @@
       livePill: "\u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b",
       standbyPill: "\u0924\u0948\u092f\u093e\u0930 (0 \u092e\u093f\u0928\u091f)",
       ovTitle: "\u0932\u093e\u0907\u0935 AI \u0926\u0935\u093e \u0921\u0949\u0915\u094d\u091f\u0930",
-      ovSub: "\u0939\u093f\u0902\u0926\u0940 \u092e\u0947\u0902 \u092c\u093e\u0924 \u0915\u0930\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902\u0964",
+      ovSub: "\u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902 \u0914\u0930 \u0921\u0949\u0915\u094d\u091f\u0930 \u0938\u0947 \u091f\u0948\u092c\u0932\u0947\u091f \u0915\u0947 \u092c\u093e\u0930\u0947 \u092e\u0947\u0902 \u092c\u093e\u0924 \u0915\u0930\u0947\u0902\u0964",
       title: "\ud83c\udfa5 \u0932\u093e\u0907\u0935 AI \u0935\u0940\u0921\u093f\u092f\u094b \u0921\u0949\u0915\u094d\u091f\u0930",
       close: "\u2715 \u092c\u0902\u0926 \u0915\u0930\u0947\u0902",
-      sub: "\u0915\u094d\u0932\u093f\u0915 \u0915\u0930\u0915\u0947 \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902 (45 \u0938\u0947\u0915\u0902\u0921 \u0936\u093e\u0902\u0924 \u0930\u0939\u0928\u0947 \u092a\u0930 \u0905\u092a\u0928\u0947 \u0906\u092a \u092c\u0902\u0926 \u0939\u094b \u091c\u093e\u0924\u093e \u0939\u0948)\u0964 \u0932\u093e\u0907\u0935 \u0939\u094b\u0928\u0947 \u092a\u0930 \u0938\u0941\u0928\u0947\u0902, \u0938\u0938\u094d\u0924\u0947 \u0935\u093f\u0915\u0932\u094d\u092a \u092f\u093e 3D \u0926\u0935\u093e \u092a\u0930 \u0915\u094d\u0932\u093f\u0915 \u0915\u0930\u0928\u0947 \u0938\u0947 \u0921\u0949\u0915\u094d\u091f\u0930 \u0939\u093f\u0902\u0926\u0940 \u092e\u0947\u0902 \u0938\u092e\u091d\u093e\u090f\u0902\u0917\u0940\u0964",
+      sub: "2.42 \u0932\u093e\u0916 \u092d\u093e\u0930\u0924\u0940\u092f \u091f\u0948\u092c\u0932\u0947\u091f, \u091f\u0915\u0930\u093e\u0935 \u092f\u093e \u0938\u0938\u094d\u0924\u0947 \u0935\u093f\u0915\u0932\u094d\u092a \u092a\u0942\u091b\u0947\u0902\u0964 \u0926\u0935\u093e \u0938\u0947 \u0905\u0932\u0917 \u0938\u0935\u093e\u0932\u094b\u0902 \u092a\u0930 \u0921\u0949\u0915\u094d\u091f\u0930 \u092e\u0928\u093e \u0915\u0930\u0947\u0902\u0917\u0940\u0964",
       start: "\u25b6 \u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902",
-      greetBtn: "\ud83d\udde3 \u0930\u093f\u092a\u094b\u0930\u094d\u091f \u0938\u092e\u091d\u093e\u090f\u0902",
+      micIdle: "\ud83c\udfa4 \u0921\u0949\u0915\u094d\u091f\u0930 \u0938\u0947 \u092c\u094b\u0932\u0915\u0930 \u092a\u0942\u091b\u0947\u0902",
+      micLive: "\ud83d\udd34 \u0938\u0941\u0928 \u0930\u0939\u0940 \u0939\u0948\u0902 (\u092d\u0947\u091c\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0926\u092c\u093e\u090f\u0902)",
+      send: "\u092a\u0942\u091b\u0947\u0902",
       end: "\u23f9 \u0915\u0949\u0932 \u092c\u0902\u0926 \u0915\u0930\u0947\u0902",
-      readyLog: "\u0924\u0948\u092f\u093e\u0930 \u2014 \u0938\u0940\u0927\u0947 \u092c\u093e\u0924 \u0915\u0930\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902\u0964",
-      reqToken: "\u0938\u0941\u0930\u0915\u094d\u0937\u093f\u0924 \u0935\u0940\u0921\u093f\u092f\u094b \u0938\u0947\u0936\u0928 \u091c\u094b\u0921\u093c\u093e \u091c\u093e \u0930\u0939\u093e \u0939\u0948...",
+      autoLabel: "\u091c\u0935\u093e\u092c \u0915\u0947 \u092c\u093e\u0926 \u0905\u092a\u0928\u0947 \u0906\u092a \u092b\u093f\u0930 \u0938\u0941\u0928\u0947\u0902",
+      askPh: "\u0915\u093f\u0938\u0940 \u092d\u0940 \u091f\u0948\u092c\u0932\u0947\u091f \u0915\u0947 \u092c\u093e\u0930\u0947 \u092e\u0947\u0902 \u092a\u0942\u091b\u0947\u0902 (Dolo 650, Augmentin 625, Pan 40)...",
+      youLbl: "\u0906\u092a",
+      docLbl: "\u0921\u0949\u0915\u094d\u091f\u0930",
+      chips: [
+        { label: "Dolo 650 + Crocin?", q: "Can I take Dolo 650 and Crocin together?" },
+        { label: "Augmentin 625 \u0938\u0938\u094d\u0924\u093e \u0935\u093f\u0915\u0932\u094d\u092a?", q: "Augmentin 625 cheaper substitute" },
+        { label: "Pan 40 \u0915\u092c \u0932\u0947\u0902?", q: "Pan 40 timing before food" },
+        { label: "\u0905\u0932\u0917 \u0938\u0935\u093e\u0932 (Cricket)", q: "Who won the cricket match?" },
+      ],
+      readyLog: "\u0924\u0948\u092f\u093e\u0930 \u2014 \u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902 \u092f\u093e \u0928\u0940\u091a\u0947 \u092a\u0942\u091b\u0947\u0902\u0964",
+      reqToken: "\u0935\u0940\u0921\u093f\u092f\u094b \u0938\u0947\u0936\u0928 \u091c\u094b\u0921\u093c\u093e \u091c\u093e \u0930\u0939\u093e \u0939\u0948...",
       loadingClient: "\u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b \u0932\u094b\u0921 \u0939\u094b \u0930\u0939\u093e \u0939\u0948...",
       connecting: "\u0932\u093e\u0907\u0935 \u0921\u0949\u0915\u094d\u091f\u0930 \u0938\u0947 \u091c\u0941\u0921\u093c \u0930\u0939\u0947 \u0939\u0948\u0902...",
-      liveLog: "\u0932\u093e\u0907\u0935! \u0930\u093f\u092a\u094b\u0930\u094d\u091f \u0938\u092e\u091d\u093e\u090f\u0902 \u092f\u093e \u0938\u0938\u094d\u0924\u0947 \u0935\u093f\u0915\u0932\u094d\u092a \u092a\u0930 \u0915\u094d\u0932\u093f\u0915 \u0915\u0930\u0947\u0902\u0964",
-      speaking: "\u0939\u093f\u0902\u0926\u0940 \u092e\u0947\u0902 \u092c\u094b\u0932 \u0930\u0939\u0940 \u0939\u0948\u0902...",
-      stopped: "\u0935\u0940\u0921\u093f\u092f\u094b \u092c\u0902\u0926\u0964 \u0911\u0921\u093f\u092f\u094b \u0917\u093e\u0907\u0921 \u091a\u093e\u0932\u0942 \u0939\u0948\u0964",
-      ended: "\u0938\u0947\u0936\u0928 \u0938\u092e\u093e\u092a\u094d\u0924 \u0939\u0941\u0906\u0964",
-      needStart: "\u092a\u0939\u0932\u0947 \u0932\u093e\u0907\u0935 \u0935\u0940\u0921\u093f\u092f\u094b \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902\u0964",
+      liveLog: "\u0932\u093e\u0907\u0935! \u092c\u094b\u0932\u0915\u0930 \u092f\u093e \u0932\u093f\u0916\u0915\u0930 \u091f\u0948\u092c\u0932\u0947\u091f \u0915\u0947 \u092c\u093e\u0930\u0947 \u092e\u0947\u0902 \u092a\u0942\u091b\u0947\u0902\u0964",
+      speaking: "\u0921\u0949\u0915\u094d\u091f\u0930 \u091c\u0935\u093e\u092c \u0926\u0947 \u0930\u0939\u0940 \u0939\u0948\u0902...",
+      listening: "\u0938\u0941\u0928 \u0930\u0939\u0940 \u0939\u0948\u0902... \u0938\u093e\u092b \u092c\u094b\u0932\u0947\u0902\u0964",
+      hearingVoice: "\u0906\u092a\u0915\u0940 \u0906\u0935\u093e\u091c\u093c \u0938\u0941\u0928 \u0930\u0939\u0940 \u0939\u0948\u0902...",
+      transcribing: "\u0906\u092a\u0915\u0940 \u0906\u0935\u093e\u091c\u093c \u0938\u092e\u091d \u0930\u0939\u0940 \u0939\u0948\u0902...",
+      stopped: "\u0935\u0940\u0921\u093f\u092f\u094b \u092c\u0902\u0926\u0964",
+      ended: "\u0935\u0940\u0921\u093f\u092f\u094b \u0938\u0947\u0936\u0928 \u0938\u092e\u093e\u092a\u094d\u0924 \u0939\u0941\u0906\u0964",
+      micNoKey: "Google Chrome \u092e\u0947\u0902 \u0916\u094b\u0932\u0947\u0902 \u092f\u093e .env \u092e\u0947\u0902 GEMINI_API_KEY / GROQ_API_KEY \u091c\u094b\u0921\u093c\u0947\u0902\u0964",
+      micDenied: "\u092e\u093e\u0907\u0915 \u092c\u094d\u0932\u0949\u0915 \u0939\u0948 \u2014 Chrome \u092e\u0947\u0902 Microphone Allow \u0915\u0930\u0947\u0902\u0964",
+      micNoSpeech: "\u0906\u0935\u093e\u091c\u093c \u0938\u093e\u092b \u0928\u0939\u0940\u0902 \u0938\u0941\u0928\u093e\u0908 \u0926\u0940 \u2014 \u0926\u094b\u092c\u093e\u0930\u093e \u092c\u094b\u0932\u0947\u0902 \u092f\u093e \u0928\u0940\u091a\u0947 \u0932\u093f\u0916\u0947\u0902\u0964",
+      micNoHw: "\u0915\u094b\u0908 \u092e\u093e\u0907\u0915 \u0928\u0939\u0940\u0902 \u092e\u093f\u0932\u093e \u2014 \u0928\u0940\u091a\u0947 \u0932\u093f\u0916\u0915\u0930 \u092a\u0942\u091b\u0947\u0902\u0964",
       avatars: { doctor: "\u0921\u0949\u0915\u094d\u091f\u0930", zahra: "\u091c\u093c\u0939\u0930\u093e", tina: "\u091f\u0940\u0928\u093e", anna: "\u090f\u0928\u093e", daniel: "\u0921\u0948\u0928\u093f\u092f\u0932" },
-      greeting: "\u0928\u092e\u0938\u094d\u0924\u0947! \u092e\u0948\u0902 \u0906\u092a\u0915\u0940 \u0932\u093e\u0907\u0935 AI \u0926\u0935\u093e \u0938\u0941\u0930\u0915\u094d\u0937\u093e \u0917\u093e\u0907\u0921 \u0939\u0942\u0902\u0964 \u0905\u092a\u0928\u093e \u092a\u0930\u094d\u091a\u093e \u091c\u093e\u0902\u091a\u0947\u0902 \u092f\u093e \u0915\u094b\u0908 \u092d\u093e\u0930\u0924\u0940\u092f \u0926\u0935\u093e \u0916\u094b\u091c\u0947\u0902, \u092e\u0948\u0902 \u0916\u0924\u0930\u093e \u0914\u0930 \u0938\u0938\u094d\u0924\u0947 \u0935\u093f\u0915\u0932\u094d\u092a \u0938\u092e\u091d\u093e\u090a\u0902\u0917\u0940\u0964",
+      greeting: "\u0928\u092e\u0938\u094d\u0924\u0947! \u092e\u0948\u0902 \u0906\u092a\u0915\u0940 \u0926\u0935\u093e \u0938\u0941\u0930\u0915\u094d\u0937\u093e \u0921\u0949\u0915\u094d\u091f\u0930 \u0939\u0942\u0902\u0964 \u0915\u093f\u0938\u0940 \u092d\u0940 \u092d\u093e\u0930\u0924\u0940\u092f \u091f\u0948\u092c\u0932\u0947\u091f, \u091f\u0915\u0930\u093e\u0935 \u092f\u093e \u0938\u0938\u094d\u0924\u0947 \u0935\u093f\u0915\u0932\u094d\u092a \u0915\u0947 \u092c\u093e\u0930\u0947 \u092e\u0947\u0902 \u092a\u0942\u091b\u0947\u0902\u0964",
     },
     te: {
       btnShow: "\ud83c\udfa5 \u0c32\u0c48\u0c35\u0c4d AI \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d",
       btnHide: "\ud83c\udfa5 \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c26\u0c3e\u0c1a\u0c41",
       livePill: "\u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b",
-      standbyPill: "\u0c38\u0c3f\u0c26\u0c4d\u0c27\u0c02\u0c17\u0c3e \u0c09\u0c02\u0c26\u0c3f (0 \u0c28\u0c3f.)",
+      standbyPill: "\u0c38\u0c3f\u0c26\u0c4d\u0c27\u0c02 (0 \u0c28\u0c3f.)",
       ovTitle: "\u0c32\u0c48\u0c35\u0c4d AI \u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d",
-      ovSub: "\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41\u0c32\u0c4b \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c1f\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c2a\u0c4d\u0c30\u0c3e\u0c30\u0c02\u0c2d\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f.",
-      title: "\ud83c\udfa5 \u0c32\u0c48\u0c35\u0c4d AI \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d",
+      ovSub: "\u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c2a\u0c4d\u0c30\u0c3e\u0c30\u0c02\u0c2d\u0c3f\u0c02\u0c1a\u0c3f \u0c1f\u0c3e\u0c2c\u0c4d\u0c32\u0c46\u0c1f\u0c4d\u0c32 \u0c17\u0c41\u0c30\u0c3f\u0c02\u0c1a\u0c3f \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c02\u0c21\u0c3f.",
+      title: "\ud83c\udfa5 \u0c32\u0c48\u0c35\u0c4d AI \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d (\u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c38\u0c02\u0c2d\u0c3e\u0c37\u0c23)",
       close: "\u2715 \u0c2e\u0c42\u0c38\u0c3f\u0c35\u0c47\u0c2f\u0c3f",
-      sub: "\u0c15\u0c4d\u0c32\u0c3f\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c2a\u0c4d\u0c30\u0c3e\u0c30\u0c02\u0c2d\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f (45 \u0c38\u0c46\u0c15\u0c28\u0c4d\u0c32 \u0c24\u0c30\u0c4d\u0c35\u0c3e\u0c24 \u0c06\u0c1f\u0c4b\u0c2e\u0c47\u0c1f\u0c3f\u0c15\u0c4d\u200c\u0c17\u0c3e \u0c06\u0c17\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f). \u0c32\u0c48\u0c35\u0c4d\u200c\u0c32\u0c4b \u0c09\u0c28\u0c4d\u0c28\u0c2a\u0c4d\u0c2a\u0c41\u0c21\u0c41 \u0c35\u0c3f\u0c28\u0c02\u0c21\u0c3f, \u0c24\u0c15\u0c4d\u0c15\u0c41\u0c35 \u0c27\u0c30 \u0c32\u0c47\u0c26\u0c3e 3D \u0c2e\u0c02\u0c26\u0c41\u0c2a\u0c48 \u0c28\u0c4a\u0c15\u0c4d\u0c15\u0c3f\u0c24\u0c47 \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d \u0c24\u0c46\u0c32\u0c41\u0c17\u0c41\u0c32\u0c4b \u0c35\u0c3f\u0c35\u0c30\u0c3f\u0c38\u0c4d\u0c24\u0c3e\u0c30\u0c41.",
+      sub: "2.42 \u0c32\u0c15\u0c4d\u0c37\u0c32 \u0c1f\u0c3e\u0c2c\u0c4d\u0c32\u0c46\u0c1f\u0c4d\u0c32\u0c41, \u0c18\u0c30\u0c4d\u0c37\u0c23\u0c32\u0c41 \u0c32\u0c47\u0c26\u0c3e \u0c24\u0c15\u0c4d\u0c15\u0c41\u0c35 \u0c27\u0c30 \u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c17\u0c41\u0c30\u0c3f\u0c02\u0c1a\u0c3f \u0c05\u0c21\u0c17\u0c02\u0c21\u0c3f.",
       start: "\u25b6 \u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c2a\u0c4d\u0c30\u0c3e\u0c30\u0c02\u0c2d\u0c3f\u0c02\u0c1a\u0c41",
-      greetBtn: "\ud83d\udde3 \u0c35\u0c3f\u0c35\u0c30\u0c23 \u0c35\u0c3f\u0c28\u0c02\u0c21\u0c3f",
+      micIdle: "\ud83c\udfa4 \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d\u200c\u0c24\u0c4b \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c02\u0c21\u0c3f",
+      micLive: "\ud83d\udd34 \u0c35\u0c3f\u0c02\u0c1f\u0c41\u0c28\u0c4d\u0c28\u0c3e\u0c30\u0c41 (\u0c2a\u0c02\u0c2a\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c28\u0c4a\u0c15\u0c4d\u0c15\u0c02\u0c21\u0c3f)",
+      send: "\u0c05\u0c21\u0c17\u0c41",
       end: "\u23f9 \u0c15\u0c3e\u0c32\u0c4d \u0c2e\u0c41\u0c17\u0c3f\u0c02\u0c1a\u0c41",
-      readyLog: "\u0c38\u0c3f\u0c26\u0c4d\u0c27\u0c02 \u2014 \u0c2e\u0c41\u0c16\u0c3e\u0c2e\u0c41\u0c16\u0c3f \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c1f\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c2a\u0c4d\u0c30\u0c3e\u0c30\u0c02\u0c2d\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f.",
-      reqToken: "\u0c38\u0c41\u0c30\u0c15\u0c4d\u0c37\u0c3f\u0c24 \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c38\u0c46\u0c37\u0c28\u0c4d \u0c24\u0c40\u0c38\u0c41\u0c15\u0c41\u0c02\u0c1f\u0c4b\u0c02\u0c26\u0c3f...",
+      autoLabel: "\u0c38\u0c2e\u0c3e\u0c27\u0c3e\u0c28\u0c02 \u0c24\u0c30\u0c4d\u0c35\u0c3e\u0c24 \u0c2e\u0c33\u0c4d\u0c33\u0c40 \u0c06\u0c1f\u0c4b\u0c2e\u0c47\u0c1f\u0c3f\u0c15\u0c4d\u200c\u0c17\u0c3e \u0c35\u0c3f\u0c28\u0c02\u0c21\u0c3f",
+      askPh: "\u0c0f\u0c26\u0c48\u0c28\u0c3e \u0c1f\u0c3e\u0c2c\u0c4d\u0c32\u0c46\u0c1f\u0c4d \u0c17\u0c41\u0c30\u0c3f\u0c02\u0c1a\u0c3f \u0c05\u0c21\u0c17\u0c02\u0c21\u0c3f (Dolo 650, Augmentin 625, Pan 40)...",
+      youLbl: "\u0c2e\u0c40\u0c30\u0c41",
+      docLbl: "\u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d",
+      chips: [
+        { label: "Dolo 650 + Crocin?", q: "Can I take Dolo 650 and Crocin together?" },
+        { label: "Augmentin 625 \u0c24\u0c15\u0c4d\u0c15\u0c41\u0c35 \u0c27\u0c30?", q: "Augmentin 625 cheaper substitute" },
+        { label: "Pan 40 \u0c38\u0c2e\u0c2f\u0c02?", q: "Pan 40 timing before food" },
+        { label: "\u0c38\u0c02\u0c2c\u0c02\u0c27\u0c02 \u0c32\u0c47\u0c28\u0c3f (Cricket)", q: "Who won the cricket match?" },
+      ],
+      readyLog: "\u0c38\u0c3f\u0c26\u0c4d\u0c27\u0c02 \u2014 \u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c2a\u0c4d\u0c30\u0c3e\u0c30\u0c02\u0c2d\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f \u0c32\u0c47\u0c26\u0c3e \u0c15\u0c3f\u0c02\u0c26 \u0c05\u0c21\u0c17\u0c02\u0c21\u0c3f.",
+      reqToken: "\u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c38\u0c46\u0c37\u0c28\u0c4d \u0c24\u0c40\u0c38\u0c41\u0c15\u0c41\u0c02\u0c1f\u0c4b\u0c02\u0c26\u0c3f...",
       loadingClient: "\u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c32\u0c4b\u0c21\u0c4d \u0c05\u0c35\u0c41\u0c24\u0c4b\u0c02\u0c26\u0c3f...",
       connecting: "\u0c32\u0c48\u0c35\u0c4d \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d\u200c\u0c24\u0c4b \u0c15\u0c28\u0c46\u0c15\u0c4d\u0c1f\u0c4d \u0c05\u0c35\u0c41\u0c24\u0c4b\u0c02\u0c26\u0c3f...",
-      liveLog: "\u0c32\u0c48\u0c35\u0c4d! \u0c35\u0c3f\u0c35\u0c30\u0c23 \u0c35\u0c3f\u0c28\u0c02\u0c21\u0c3f \u0c32\u0c47\u0c26\u0c3e \u0c24\u0c15\u0c4d\u0c15\u0c41\u0c35 \u0c27\u0c30 \u0c2e\u0c02\u0c26\u0c41\u0c32\u0c2a\u0c48 \u0c28\u0c4a\u0c15\u0c4d\u0c15\u0c02\u0c21\u0c3f.",
-      speaking: "\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41\u0c32\u0c4b \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c41\u0c24\u0c41\u0c28\u0c4d\u0c28\u0c3e\u0c30\u0c41...",
-      stopped: "\u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c06\u0c17\u0c3f\u0c02\u0c26\u0c3f. \u0c06\u0c21\u0c3f\u0c2f\u0c4b \u0c17\u0c48\u0c21\u0c4d \u0c38\u0c3f\u0c26\u0c4d\u0c27\u0c02\u0c17\u0c3e \u0c09\u0c02\u0c26\u0c3f.",
+      liveLog: "\u0c32\u0c48\u0c35\u0c4d! \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c02\u0c21\u0c3f \u0c32\u0c47\u0c26\u0c3e \u0c15\u0c3f\u0c02\u0c26 \u0c2c\u0c1f\u0c28\u0c4d \u0c28\u0c4a\u0c15\u0c4d\u0c15\u0c02\u0c21\u0c3f.",
+      speaking: "\u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d \u0c38\u0c2e\u0c3e\u0c27\u0c3e\u0c28\u0c02 \u0c1a\u0c46\u0c2c\u0c41\u0c24\u0c41\u0c28\u0c4d\u0c28\u0c3e\u0c30\u0c41...",
+      listening: "\u0c35\u0c3f\u0c02\u0c1f\u0c41\u0c28\u0c4d\u0c28\u0c3e\u0c30\u0c41... \u0c38\u0c4d\u0c2a\u0c37\u0c4d\u0c1f\u0c02\u0c17\u0c3e \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c02\u0c21\u0c3f.",
+      hearingVoice: "\u0c2e\u0c40 \u0c35\u0c3e\u0c2f\u0c3f\u0c38\u0c4d \u0c35\u0c3f\u0c28\u0c2a\u0c21\u0c41\u0c24\u0c4b\u0c02\u0c26\u0c3f...",
+      transcribing: "\u0c2e\u0c40 \u0c35\u0c3e\u0c2f\u0c3f\u0c38\u0c4d \u0c05\u0c30\u0c4d\u0c25\u0c02 \u0c1a\u0c47\u0c38\u0c41\u0c15\u0c41\u0c02\u0c1f\u0c4b\u0c02\u0c26\u0c3f...",
+      stopped: "\u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c06\u0c17\u0c3f\u0c02\u0c26\u0c3f.",
       ended: "\u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c38\u0c46\u0c37\u0c28\u0c4d \u0c2e\u0c41\u0c17\u0c3f\u0c38\u0c3f\u0c02\u0c26\u0c3f.",
-      needStart: "\u0c2e\u0c41\u0c02\u0c26\u0c41\u0c17\u0c3e \u0c32\u0c48\u0c35\u0c4d \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b \u0c2a\u0c4d\u0c30\u0c3e\u0c30\u0c02\u0c2d\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f.",
+      micNoKey: "Google Chrome \u0c32\u0c4b \u0c24\u0c46\u0c30\u0c35\u0c02\u0c21\u0c3f \u0c32\u0c47\u0c26\u0c3e .env \u0c32\u0c4b GEMINI_API_KEY / GROQ_API_KEY \u0c1c\u0c4b\u0c21\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f.",
+      micDenied: "\u0c2e\u0c48\u0c15\u0c4d \u0c2c\u0c4d\u0c32\u0c3e\u0c15\u0c4d \u0c05\u0c2f\u0c3f\u0c02\u0c26\u0c3f \u2014 Chrome \u0c32\u0c4b Microphone Allow \u0c1a\u0c47\u0c2f\u0c02\u0c21\u0c3f.",
+      micNoSpeech: "\u0c35\u0c3e\u0c2f\u0c3f\u0c38\u0c4d \u0c38\u0c4d\u0c2a\u0c37\u0c4d\u0c1f\u0c02\u0c17\u0c3e \u0c35\u0c3f\u0c28\u0c2a\u0c21\u0c32\u0c47\u0c26\u0c41 \u2014 \u0c2e\u0c33\u0c4d\u0c33\u0c40 \u0c2e\u0c3e\u0c1f\u0c4d\u0c32\u0c3e\u0c21\u0c02\u0c21\u0c3f \u0c32\u0c47\u0c26\u0c3e \u0c15\u0c3f\u0c02\u0c26 \u0c1f\u0c48\u0c2a\u0c4d \u0c1a\u0c47\u0c2f\u0c02\u0c21\u0c3f.",
+      micNoHw: "\u0c2e\u0c48\u0c15\u0c4d \u0c15\u0c28\u0c46\u0c15\u0c4d\u0c1f\u0c4d \u0c15\u0c3e\u0c32\u0c47\u0c26\u0c41 \u2014 \u0c15\u0c3f\u0c02\u0c26 \u0c1f\u0c48\u0c2a\u0c4d \u0c1a\u0c47\u0c2f\u0c02\u0c21\u0c3f.",
       avatars: { doctor: "\u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d", zahra: "\u0c1c\u0c39\u0c4d\u0c30\u0c3e", tina: "\u0c1f\u0c40\u0c28\u0c3e", anna: "\u0c05\u0c28\u0c4d\u0c28\u0c3e", daniel: "\u0c21\u0c3e\u0c28\u0c3f\u0c2f\u0c46\u0c32\u0c4d" },
-      greeting: "\u0c28\u0c2e\u0c38\u0c4d\u0c15\u0c3e\u0c30\u0c02! \u0c28\u0c47\u0c28\u0c41 \u0c2e\u0c40 \u0c32\u0c48\u0c35\u0c4d AI \u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c2d\u0c26\u0c4d\u0c30\u0c24\u0c3e \u0c17\u0c48\u0c21\u0c4d. \u0c2e\u0c40 \u0c2e\u0c02\u0c26\u0c41\u0c32\u0c28\u0c41 \u0c24\u0c28\u0c3f\u0c16\u0c40 \u0c1a\u0c47\u0c2f\u0c02\u0c21\u0c3f \u0c32\u0c47\u0c26\u0c3e \u0c0f\u0c26\u0c48\u0c28\u0c3e \u0c2d\u0c3e\u0c30\u0c24\u0c40\u0c2f \u0c2e\u0c02\u0c26\u0c41\u0c28\u0c41 \u0c35\u0c46\u0c24\u0c15\u0c02\u0c21\u0c3f.",
+      greeting: "\u0c28\u0c2e\u0c38\u0c4d\u0c15\u0c3e\u0c30\u0c02! \u0c28\u0c47\u0c28\u0c41 \u0c2e\u0c40 \u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c2d\u0c26\u0c4d\u0c30\u0c24\u0c3e \u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d. \u0c0f\u0c26\u0c48\u0c28\u0c3e \u0c2d\u0c3e\u0c30\u0c24\u0c40\u0c2f \u0c1f\u0c3e\u0c2c\u0c4d\u0c32\u0c46\u0c1f\u0c4d, \u0c18\u0c30\u0c4d\u0c37\u0c23\u0c32\u0c41 \u0c32\u0c47\u0c26\u0c3e \u0c24\u0c15\u0c4d\u0c15\u0c41\u0c35 \u0c27\u0c30 \u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c17\u0c41\u0c30\u0c3f\u0c02\u0c1a\u0c3f \u0c28\u0c28\u0c4d\u0c28\u0c41 \u0c05\u0c21\u0c17\u0c02\u0c21\u0c3f.",
     },
     ta: {
       btnShow: "\ud83c\udfa5 \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf AI \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd",
       btnHide: "\ud83c\udfa5 \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0bae\u0bb1\u0bc8",
       livePill: "\u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb",
-      standbyPill: "\u0ba4\u0baf\u0bbe\u0bb0\u0bcd (0 \u0ba8\u0bbf\u0bae\u0bbf\u0b9f\u0bae\u0bcd)",
-      ovTitle: "\u0ba8\u0bc7\u0bb0\u0b9f\u0bbf AI \u0bae\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc1 \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd",
-      ovSub: "\u0ba4\u0bae\u0bbf\u0bb4\u0bbf\u0bb2\u0bcd \u0baa\u0bc7\u0b9a \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd.",
+      standbyPill: "\u0ba4\u0baf\u0bbe\u0bb0\u0bcd (0 \u0ba8\u0bbf.)",
+      ovTitle: "\u0ba8\u0bc7\u0bb0\u0b9f\u0bbf AI \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd",
+      ovSub: "\u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bbf \u0bae\u0bbe\u0ba4\u0bcd\u0ba4\u0bbf\u0bb0\u0bc8\u0b95\u0bb3\u0bcd \u0baa\u0bb1\u0bcd\u0bb1\u0bbf \u0baa\u0bc7\u0b9a\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.",
       title: "\ud83c\udfa5 \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf AI \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd",
       close: "\u2715 \u0bae\u0bc2\u0b9f\u0bc1",
-      sub: "\u0b95\u0bbf\u0bb3\u0bbf\u0b95\u0bcd \u0b9a\u0bc6\u0baf\u0bcd\u0ba4\u0bc1 \u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd (45 \u0bb5\u0bbf\u0ba9\u0bbe\u0b9f\u0bbf\u0b95\u0bb3\u0bcd \u0b85\u0bae\u0bc8\u0ba4\u0bbf\u0baf\u0bbe\u0b95 \u0b87\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bbe\u0bb2\u0bcd \u0ba4\u0bbe\u0ba9\u0bbe\u0b95\u0bb5\u0bc7 \u0ba8\u0bbf\u0ba9\u0bcd\u0bb1\u0bc1\u0bb5\u0bbf\u0b9f\u0bc1\u0bae\u0bcd). \u0ba8\u0bc7\u0bb0\u0bb2\u0bc8\u0baf\u0bbf\u0bb2\u0bcd \u0b87\u0bb0\u0bc1\u0b95\u0bcd\u0b95\u0bc1\u0bae\u0bcd\u0baa\u0bcb\u0ba4\u0bc1 \u0b95\u0bc7\u0bb3\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd, \u0bae\u0bb2\u0bbf\u0bb5\u0bc1 \u0bae\u0bbe\u0bb1\u0bcd\u0bb1\u0bc1 \u0b85\u0bb2\u0bcd\u0bb2\u0ba4\u0bc1 3D \u0bae\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc8\u0ba4\u0bcd \u0ba4\u0b9f\u0bcd\u0b9f\u0bbf\u0ba9\u0bbe\u0bb2\u0bcd \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd \u0ba4\u0bae\u0bbf\u0bb4\u0bbf\u0bb2\u0bcd \u0bb5\u0bbf\u0bb3\u0b95\u0bcd\u0b95\u0bc1\u0bb5\u0bbe\u0bb0\u0bcd.",
+      sub: "2.42 \u0bb2\u0b9f\u0bcd\u0b9a\u0bae\u0bcd \u0bae\u0bbe\u0ba4\u0bcd\u0ba4\u0bbf\u0bb0\u0bc8\u0b95\u0bb3\u0bcd, \u0bae\u0bcb\u0ba4\u0bb2\u0bcd\u0b95\u0bb3\u0bcd \u0b85\u0bb2\u0bcd\u0bb2\u0ba4\u0bc1 \u0bae\u0bb2\u0bbf\u0bb5\u0bc1 \u0bae\u0bbe\u0bb1\u0bcd\u0bb1\u0bc1\u0b95\u0bb3\u0bcd \u0baa\u0bb1\u0bcd\u0bb1\u0bbf \u0b95\u0bc7\u0bb3\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.",
       start: "\u25b6 \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bc1",
-      greetBtn: "\ud83d\udde3 \u0b85\u0bb1\u0bbf\u0b95\u0bcd\u0b95\u0bc8 \u0bb5\u0bbf\u0bb3\u0b95\u0bcd\u0b95\u0bc1",
+      micIdle: "\ud83c\udfa4 \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bbf\u0b9f\u0bae\u0bcd \u0baa\u0bc7\u0b9a\u0bc1",
+      micLive: "\ud83d\udd34 \u0b95\u0bc7\u0b9f\u0bcd\u0b95\u0bbf\u0bb1\u0bbe\u0bb0\u0bcd...",
+      send: "\u0b95\u0bc7\u0bb3\u0bcd",
       end: "\u23f9 \u0b85\u0bb4\u0bc8\u0baa\u0bcd\u0baa\u0bc8 \u0bae\u0bc1\u0b9f\u0bbf",
-      readyLog: "\u0ba4\u0baf\u0bbe\u0bb0\u0bcd \u2014 \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf\u0baf\u0bbe\u0b95 \u0baa\u0bc7\u0b9a \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd.",
-      reqToken: "\u0baa\u0bbe\u0ba4\u0bc1\u0b95\u0bbe\u0baa\u0bcd\u0baa\u0bbe\u0ba9 \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0b85\u0bae\u0bb0\u0bcd\u0bb5\u0bc1 \u0baa\u0bc6\u0bb1\u0baa\u0bcd\u0baa\u0b9f\u0bc1\u0b95\u0bbf\u0bb1\u0ba4\u0bc1...",
+      autoLabel: "\u0baa\u0ba4\u0bbf\u0bb2\u0bc1\u0b95\u0bcd\u0b95\u0bc1\u0baa\u0bcd \u0baa\u0bbf\u0bb1\u0b95\u0bc1 \u0ba4\u0bbe\u0ba9\u0bbe\u0b95 \u0bae\u0bc0\u0ba3\u0bcd\u0b9f\u0bc1\u0bae\u0bcd \u0b95\u0bc7\u0bb3\u0bcd",
+      askPh: "\u0b8e\u0ba8\u0bcd\u0ba4 \u0bae\u0bbe\u0ba4\u0bcd\u0ba4\u0bbf\u0bb0\u0bc8 \u0baa\u0bb1\u0bcd\u0bb1\u0bbf\u0baf\u0bc1\u0bae\u0bcd \u0b95\u0bc7\u0bb3\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd (Dolo 650, Augmentin 625, Pan 40)...",
+      youLbl: "\u0ba8\u0bc0\u0b99\u0bcd\u0b95\u0bb3\u0bcd",
+      docLbl: "\u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd",
+      chips: [
+        { label: "Dolo 650 + Crocin?", q: "Can I take Dolo 650 and Crocin together?" },
+        { label: "Augmentin 625 \u0bae\u0bb2\u0bbf\u0bb5\u0bc1?", q: "Augmentin 625 cheaper substitute" },
+        { label: "Pan 40 \u0ba8\u0bc7\u0bb0\u0bae\u0bcd?", q: "Pan 40 timing before food" },
+        { label: "\u0ba4\u0bca\u0b9f\u0bb0\u0bcd\u0baa\u0bbf\u0bb2\u0bcd\u0bb2\u0bbe\u0ba4 (Cricket)", q: "Who won the cricket match?" },
+      ],
+      readyLog: "\u0ba4\u0baf\u0bbe\u0bb0\u0bcd \u2014 \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd.",
+      reqToken: "\u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0b85\u0bae\u0bb0\u0bcd\u0bb5\u0bc1 \u0baa\u0bc6\u0bb1\u0baa\u0bcd\u0baa\u0b9f\u0bc1\u0b95\u0bbf\u0bb1\u0ba4\u0bc1...",
       loadingClient: "\u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0b8f\u0bb1\u0bcd\u0bb1\u0baa\u0bcd\u0baa\u0b9f\u0bc1\u0b95\u0bbf\u0bb1\u0ba4\u0bc1...",
       connecting: "\u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bc1\u0b9f\u0ba9\u0bcd \u0b87\u0ba3\u0bc8\u0b95\u0bcd\u0b95\u0bbf\u0bb1\u0ba4\u0bc1...",
-      liveLog: "\u0ba8\u0bc7\u0bb0\u0bb2\u0bc8! \u0b85\u0bb1\u0bbf\u0b95\u0bcd\u0b95\u0bc8 \u0bb5\u0bbf\u0bb3\u0b95\u0bcd\u0b95\u0bc1 \u0b85\u0bb2\u0bcd\u0bb2\u0ba4\u0bc1 \u0bae\u0bb2\u0bbf\u0bb5\u0bc1 \u0bae\u0bbe\u0bb1\u0bcd\u0bb1\u0bc1 \u0ba4\u0b9f\u0bcd\u0b9f\u0bb5\u0bc1\u0bae\u0bcd.",
-      speaking: "\u0ba4\u0bae\u0bbf\u0bb4\u0bbf\u0bb2\u0bcd \u0baa\u0bc7\u0b9a\u0bc1\u0b95\u0bbf\u0bb1\u0bbe\u0bb0\u0bcd...",
-      stopped: "\u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba8\u0bbf\u0bb1\u0bc1\u0ba4\u0bcd\u0ba4\u0baa\u0bcd\u0baa\u0b9f\u0bcd\u0b9f\u0ba4\u0bc1. \u0b92\u0bb2\u0bbf \u0bb5\u0bb4\u0bbf\u0b95\u0bbe\u0b9f\u0bcd\u0b9f\u0bbf \u0ba4\u0baf\u0bbe\u0bb0\u0bbe\u0b95 \u0b89\u0bb3\u0bcd\u0bb3\u0ba4\u0bc1.",
+      liveLog: "\u0ba8\u0bc7\u0bb0\u0bb2\u0bc8! \u0baa\u0bc7\u0b9a\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0b85\u0bb2\u0bcd\u0bb2\u0ba4\u0bc1 \u0b95\u0bc0\u0bb4\u0bc7 \u0ba4\u0b9f\u0bcd\u0b9f\u0bb5\u0bc1\u0bae\u0bcd.",
+      speaking: "\u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd \u0baa\u0ba4\u0bbf\u0bb2\u0bb3\u0bbf\u0b95\u0bcd\u0b95\u0bbf\u0bb1\u0bbe\u0bb0\u0bcd...",
+      listening: "\u0b95\u0bc7\u0b9f\u0bcd\u0b95\u0bbf\u0bb1\u0bbe\u0bb0\u0bcd... \u0ba4\u0bc6\u0bb3\u0bbf\u0bb5\u0bbe\u0b95 \u0baa\u0bc7\u0b9a\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.",
+      hearingVoice: "\u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0b95\u0bc1\u0bb0\u0bb2\u0bcd \u0b95\u0bc7\u0b9f\u0bcd\u0b95\u0bbf\u0bb1\u0ba4\u0bc1...",
+      transcribing: "\u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0b95\u0bc1\u0bb0\u0bb2\u0bc8\u0baa\u0bcd \u0baa\u0bc1\u0bb0\u0bbf\u0ba8\u0bcd\u0ba4\u0bc1\u0b95\u0bca\u0bb3\u0bcd\u0b95\u0bbf\u0bb1\u0ba4\u0bc1...",
+      stopped: "\u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba8\u0bbf\u0bb1\u0bc1\u0ba4\u0bcd\u0ba4\u0baa\u0bcd\u0baa\u0b9f\u0bcd\u0b9f\u0ba4\u0bc1.",
       ended: "\u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0b85\u0bae\u0bb0\u0bcd\u0bb5\u0bc1 \u0bae\u0bc1\u0b9f\u0bbf\u0ba8\u0bcd\u0ba4\u0ba4\u0bc1.",
-      needStart: "\u0bae\u0bc1\u0ba4\u0bb2\u0bbf\u0bb2\u0bcd \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf \u0bb5\u0bc0\u0b9f\u0bbf\u0baf\u0bcb \u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd.",
+      micNoKey: "Google Chrome-\u0b87\u0bb2\u0bcd \u0ba4\u0bbf\u0bb1\u0b95\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd \u0b85\u0bb2\u0bcd\u0bb2\u0ba4\u0bc1 .env-\u0b87\u0bb2\u0bcd GEMINI_API_KEY / GROQ_API_KEY \u0b9a\u0bc7\u0bb0\u0bcd\u0b95\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd.",
+      micDenied: "\u0bae\u0bc8\u0b95\u0bcd \u0ba4\u0b9f\u0bc1\u0b95\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0b9f\u0bcd\u0b9f\u0ba4\u0bc1 \u2014 Chrome-\u0b87\u0bb2\u0bcd Microphone Allow \u0b9a\u0bc6\u0baf\u0bcd\u0baf\u0bb5\u0bc1\u0bae\u0bcd.",
+      micNoSpeech: "\u0b95\u0bc1\u0bb0\u0bb2\u0bcd \u0b95\u0bc7\u0b9f\u0bcd\u0b95\u0bb5\u0bbf\u0bb2\u0bcd\u0bb2\u0bc8 \u2014 \u0bae\u0bc0\u0ba3\u0bcd\u0b9f\u0bc1\u0bae\u0bcd \u0baa\u0bc7\u0b9a\u0bb5\u0bc1\u0bae\u0bcd \u0b85\u0bb2\u0bcd\u0bb2\u0ba4\u0bc1 \u0b95\u0bc0\u0bb4\u0bc7 \u0ba4\u0b9f\u0bcd\u0b9f\u0b9a\u0bcd\u0b9a\u0bc1 \u0b9a\u0bc6\u0baf\u0bcd\u0baf\u0bb5\u0bc1\u0bae\u0bcd.",
+      micNoHw: "\u0bae\u0bc8\u0b95\u0bcd \u0b87\u0ba3\u0bc8\u0b95\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0b9f\u0bb5\u0bbf\u0bb2\u0bcd\u0bb2\u0bc8 \u2014 \u0b95\u0bc0\u0bb4\u0bc7 \u0ba4\u0b9f\u0bcd\u0b9f\u0b9a\u0bcd\u0b9a\u0bc1 \u0b9a\u0bc6\u0baf\u0bcd\u0baf\u0bb5\u0bc1\u0bae\u0bcd.",
       avatars: { doctor: "\u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd", zahra: "\u0b9c\u0bb9\u0bcd\u0bb0\u0bbe", tina: "\u0b9f\u0bc0\u0ba9\u0bbe", anna: "\u0b85\u0ba9\u0bcd\u0ba9\u0bbe", daniel: "\u0b9f\u0bbe\u0ba9\u0bbf\u0baf\u0bc7\u0bb2\u0bcd" },
-      greeting: "\u0bb5\u0ba3\u0b95\u0bcd\u0b95\u0bae\u0bcd! \u0ba8\u0bbe\u0ba9\u0bcd \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0ba8\u0bc7\u0bb0\u0b9f\u0bbf AI \u0bae\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc1 \u0baa\u0bbe\u0ba4\u0bc1\u0b95\u0bbe\u0baa\u0bcd\u0baa\u0bc1 \u0bb5\u0bb4\u0bbf\u0b95\u0bbe\u0b9f\u0bcd\u0b9f\u0bbf. \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0bae\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc1\u0b95\u0bb3\u0bc8 \u0b9a\u0bb0\u0bbf\u0baa\u0bbe\u0bb0\u0bcd\u0b95\u0bcd\u0b95\u0bb5\u0bc1\u0bae\u0bcd.",
+      greeting: "\u0bb5\u0ba3\u0b95\u0bcd\u0b95\u0bae\u0bcd! \u0ba8\u0bbe\u0ba9\u0bcd \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0bae\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc1 \u0baa\u0bbe\u0ba4\u0bc1\u0b95\u0bbe\u0baa\u0bcd\u0baa\u0bc1 \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0bb0\u0bcd. \u0b8e\u0ba8\u0bcd\u0ba4 \u0b87\u0ba8\u0bcd\u0ba4\u0bbf\u0baf \u0bae\u0bbe\u0ba4\u0bcd\u0ba4\u0bbf\u0bb0\u0bc8 \u0baa\u0bb1\u0bcd\u0bb1\u0bbf\u0baf\u0bc1\u0bae\u0bcd \u0b95\u0bc7\u0bb3\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.",
     },
   };
 
@@ -117,6 +190,16 @@
     suppressLocalUntil: 0,
     sendSeq: 0,
     lastLogKey: "readyLog",
+    lastBrand: null,
+    listening: false,
+    rec: null,
+    useDirectMic: false,
+    finishDirectMic: null,
+    maxRecTimer: null,
+    heardBuffer: "",
+    submittedThisRun: false,
+    resumeTimer: null,
+    localAudio: null,
   };
 
   function getLang() {
@@ -134,6 +217,41 @@
     if (el) el.textContent = msg;
   }
 
+  function setMicBtnState(active) {
+    sim.listening = active;
+    const mb = document.getElementById("rxuSimMic");
+    if (mb) {
+      mb.classList.toggle("rxu-btn-mic-on", active);
+      mb.textContent = active ? stxt("micLive") : stxt("micIdle");
+    }
+  }
+
+  function appendChat(role, text, offTopic = false) {
+    const feed = document.getElementById("rxuSimFeed");
+    if (!feed) return;
+    const line = document.createElement("div");
+    line.className = role === "user" ? "rxu-sim-msg-u" : (offTopic ? "rxu-sim-msg-off" : "rxu-sim-msg-d");
+    const who = role === "user" ? stxt("youLbl") : stxt("docLbl");
+    line.textContent = `${who}: ${text}`;
+    feed.appendChild(line);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function renderQuickChips() {
+    const box = document.getElementById("rxuSimChips");
+    if (!box) return;
+    const chips = stxt("chips") || [];
+    box.innerHTML = "";
+    chips.forEach((c) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rxu-sim-chip";
+      btn.textContent = c.label;
+      btn.addEventListener("click", () => askDoctorQuestion(c.q));
+      box.appendChild(btn);
+    });
+  }
+
   function refreshSimliLabels() {
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     set("rxuBtnSimli", sim.open ? stxt("btnHide") : stxt("btnShow"));
@@ -144,8 +262,12 @@
     set("rxuSimClose", stxt("close"));
     set("rxuSimSub", stxt("sub"));
     set("rxuSimStart", stxt("start"));
-    set("rxuSimGreet", stxt("greetBtn"));
+    set("rxuSimMic", sim.listening ? stxt("micLive") : stxt("micIdle"));
+    set("rxuSimSend", stxt("send"));
     set("rxuSimEnd", stxt("end"));
+    set("rxuSimAutoTxt", stxt("autoLabel"));
+    const inp = document.getElementById("rxuSimInp");
+    if (inp) inp.placeholder = stxt("askPh");
     const avMap = stxt("avatars");
     const sel = document.getElementById("rxuSimFace");
     if (sel && avMap) {
@@ -153,6 +275,7 @@
         if (avMap[opt.value]) opt.textContent = avMap[opt.value];
       });
     }
+    renderQuickChips();
     if (sim.lastLogKey) setSimLog(stxt(sim.lastLogKey), sim.lastLogKey);
   }
 
@@ -169,6 +292,48 @@
     }
     if (startBtn) startBtn.disabled = live || sim.connecting;
     if (endBtn) endBtn.disabled = !live;
+  }
+
+  function stopMic({ submitPending = false } = {}) {
+    clearTimeout(sim.resumeTimer);
+    clearTimeout(sim.maxRecTimer);
+    sim.maxRecTimer = null;
+
+    if (typeof sim.finishDirectMic === "function") {
+      const fn = sim.finishDirectMic;
+      sim.finishDirectMic = null;
+      fn({ submit: submitPending });
+      return;
+    }
+
+    const pending = submitPending && !sim.submittedThisRun ? sim.heardBuffer.trim() : "";
+    const oldRec = sim.rec;
+    sim.rec = null;
+    sim.heardBuffer = "";
+    setMicBtnState(false);
+    if (oldRec) {
+      oldRec.onresult = null;
+      oldRec.onerror = null;
+      oldRec.onend = null;
+      try { oldRec.stop(); } catch (_) {}
+    }
+    if (pending) {
+      sim.submittedThisRun = true;
+      const inp = document.getElementById("rxuSimInp");
+      if (inp) inp.value = "";
+      askDoctorQuestion(pending);
+    }
+  }
+
+  function scheduleAutoListen(delayMs) {
+    clearTimeout(sim.resumeTimer);
+    const autoOn = document.getElementById("rxuSimAuto")?.checked;
+    if (!autoOn || !sim.open) return;
+    sim.resumeTimer = setTimeout(() => {
+      if (sim.open && document.getElementById("rxuSimAuto")?.checked && !sim.listening) {
+        startMicQuestion({ isAuto: true });
+      }
+    }, Math.max(1100, delayMs));
   }
 
   async function blobToPcm16k(blob) {
@@ -191,45 +356,329 @@
       const s = Math.max(-1, Math.min(1, f32[i]));
       pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
     }
+    return { bytes: new Uint8Array(pcm16.buffer), durationMs: Math.ceil(decoded.duration * 1000) };
+  }
+
+  function pcm16ToWavBase64(pcmBytes, sampleRate = 16000) {
+    const wav = new ArrayBuffer(44 + pcmBytes.length);
+    const dv = new DataView(wav);
+    const ws = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+    ws(0, "RIFF");
+    dv.setUint32(4, 36 + pcmBytes.length, true);
+    ws(8, "WAVE");
+    ws(12, "fmt ");
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true);
+    dv.setUint32(24, sampleRate, true);
+    dv.setUint32(28, sampleRate * 2, true);
+    dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true);
+    ws(36, "data");
+    dv.setUint32(40, pcmBytes.length, true);
+    new Uint8Array(wav, 44).set(pcmBytes);
+    const u8 = new Uint8Array(wav);
+    let bin = "";
+    for (let i = 0; i < u8.length; i += 8192) {
+      bin += String.fromCharCode(...u8.subarray(i, Math.min(i + 8192, u8.length)));
+    }
+    return btoa(bin);
+  }
+
+  function downsampleToPcm16k(floatChunks, inputRate) {
+    let totalLen = 0;
+    for (const ch of floatChunks) totalLen += ch.length;
+    if (!totalLen) return new Uint8Array(0);
+    const merged = new Float32Array(totalLen);
+    let off = 0;
+    for (const ch of floatChunks) { merged.set(ch, off); off += ch.length; }
+    let peak = 0;
+    for (let i = 0; i < totalLen; i++) {
+      const a = Math.abs(merged[i]);
+      if (a > peak) peak = a;
+    }
+    const gain = peak > 0.003 && peak < 0.35 ? Math.min(8, 0.55 / peak) : 1.0;
+    const ratio = inputRate / 16000;
+    const outLen = Math.max(1, Math.floor(totalLen / ratio));
+    const pcm16 = new Int16Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const s0 = merged[idx] || 0;
+      const s1 = merged[Math.min(idx + 1, totalLen - 1)] || s0;
+      const s = Math.max(-1, Math.min(1, (s0 + (s1 - s0) * frac) * gain));
+      pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
     return new Uint8Array(pcm16.buffer);
   }
 
+  async function startDirectMicRecording({ isAuto = false } = {}) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setSimLog(stxt("micNoHw"), "micNoHw");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const recCtx = new AC();
+      if (recCtx.state === "suspended") await recCtx.resume();
+      const src = recCtx.createMediaStreamSource(stream);
+      const proc = recCtx.createScriptProcessor(4096, 1, 1);
+      const silent = recCtx.createGain();
+      silent.gain.value = 0;
+
+      const pcmChunks = [];
+      let active = true;
+      let heardVoice = false;
+      let shownHearing = false;
+      let silentMs = 0;
+      const sampleRate = recCtx.sampleRate || 48000;
+
+      const finish = async ({ submit = true } = {}) => {
+        if (!active) return;
+        active = false;
+        sim.finishDirectMic = null;
+        clearTimeout(sim.maxRecTimer);
+        sim.maxRecTimer = null;
+        setMicBtnState(false);
+        try { proc.onaudioprocess = null; } catch (_) {}
+        try { src.disconnect(); proc.disconnect(); silent.disconnect(); } catch (_) {}
+        try { stream.getTracks().forEach((tr) => tr.stop()); } catch (_) {}
+        try { await recCtx.close(); } catch (_) {}
+
+        if (!submit || !pcmChunks.length) return;
+        const pcmBytes = downsampleToPcm16k(pcmChunks, sampleRate);
+        if (pcmBytes.length < 3200) {
+          if (!isAuto) setSimLog(stxt("micNoSpeech"), "micNoSpeech");
+          return;
+        }
+        setSimLog(stxt("transcribing"), "transcribing");
+        try {
+          const audio_b64 = pcm16ToWavBase64(pcmBytes, 16000);
+          const r = await origFetch("/api/doctor/transcribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ audio_b64, language: getLang() }),
+          });
+          if (!r.ok) throw new Error("Transcribe HTTP " + r.status);
+          const data = await r.json();
+          if (data.ok && (data.text || "").trim()) {
+            askDoctorQuestion(data.text.trim());
+          } else if (data.reason === "no_stt_key") {
+            setSimLog(stxt("micNoKey"), "micNoKey");
+          } else if (data.reason && !isAuto) {
+            setSimLog(`Voice notice: ${data.reason}`);
+          } else {
+            if (!isAuto) setSimLog(stxt("micNoSpeech"), "micNoSpeech");
+          }
+        } catch (err) {
+          if (!isAuto) setSimLog(`Voice error: ${err?.message || err}`);
+        }
+      };
+
+      sim.finishDirectMic = finish;
+
+      proc.onaudioprocess = (ev) => {
+        if (!active) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        const copy = new Float32Array(input.length);
+        copy.set(input);
+        pcmChunks.push(copy);
+        let sum = 0;
+        for (let i = 0; i < copy.length; i++) sum += copy[i] * copy[i];
+        const rms = Math.sqrt(sum / copy.length);
+        if (rms > 0.015) {
+          heardVoice = true;
+          silentMs = 0;
+          if (!shownHearing) {
+            shownHearing = true;
+            setSimLog(stxt("hearingVoice"), "hearingVoice");
+          }
+        } else if (heardVoice) {
+          silentMs += (copy.length / sampleRate) * 1000;
+          if (silentMs >= 1600) finish({ submit: true });
+        }
+      };
+
+      src.connect(proc);
+      proc.connect(silent);
+      silent.connect(recCtx.destination);
+
+      sim.maxRecTimer = setTimeout(() => finish({ submit: true }), 8000);
+      setMicBtnState(true);
+      setSimLog(stxt("listening"), "listening");
+    } catch (err) {
+      setMicBtnState(false);
+      const name = err?.name || "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        setSimLog(stxt("micDenied"), "micDenied");
+      } else if (name === "NotFoundError") {
+        setSimLog(stxt("micNoHw"), "micNoHw");
+      } else {
+        setSimLog(`Mic error: ${err?.message || err}`);
+      }
+    }
+  }
+
   async function streamBlobToSimli(blob) {
-    if (!sim.connected || !sim.client) return false;
+    if (!sim.connected || !sim.client) return 0;
     const seq = ++sim.sendSeq;
     try {
-      const pcm = await blobToPcm16k(blob);
-      if (seq !== sim.sendSeq || !sim.connected || !sim.client) return false;
+      const { bytes, durationMs } = await blobToPcm16k(blob);
+      if (seq !== sim.sendSeq || !sim.connected || !sim.client) return 0;
       try {
         if (typeof sim.client.ClearBuffer === "function") sim.client.ClearBuffer();
         else if (typeof sim.client.clearBuffer === "function") sim.client.clearBuffer();
       } catch (_) {}
       const chunkSize = 6000;
-      for (let off = 0; off < pcm.length; off += chunkSize) {
-        if (seq !== sim.sendSeq || !sim.connected || !sim.client) return false;
-        sim.client.sendAudioData(pcm.subarray(off, Math.min(off + chunkSize, pcm.length)));
+      for (let off = 0; off < bytes.length; off += chunkSize) {
+        if (seq !== sim.sendSeq || !sim.connected || !sim.client) return 0;
+        sim.client.sendAudioData(bytes.subarray(off, Math.min(off + chunkSize, bytes.length)));
       }
-      return true;
+      return durationMs;
     } catch (err) {
       setSimLog(String(err?.message || err));
-      return false;
+      return 0;
     }
   }
 
-  async function speakViaSimli(text) {
+  async function speakDoctorReply(text) {
     const clean = String(text || "").trim();
-    if (!clean || !sim.connected) return;
+    if (!clean) return;
+    stopMic({ submitPending: false });
     setSimLog(stxt("speaking"), "speaking");
     try {
       const r = await origFetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean.slice(0, 420), language: getLang() }),
+        body: JSON.stringify({ text: clean.slice(0, 440), language: getLang() }),
       });
       if (!r.ok) throw new Error("TTS HTTP " + r.status);
-      await streamBlobToSimli(await r.blob());
+      const blob = await r.blob();
+
+      if (sim.connected && sim.client) {
+        const durMs = await streamBlobToSimli(blob);
+        scheduleAutoListen(durMs + 1000);
+      } else {
+        if (sim.localAudio) { try { sim.localAudio.pause(); } catch (_) {} }
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        sim.localAudio = audio;
+        audio.addEventListener("ended", () => {
+          URL.revokeObjectURL(url);
+          scheduleAutoListen(600);
+        });
+        await audio.play();
+      }
     } catch (err) {
       setSimLog(String(err?.message || err));
+    }
+  }
+
+  async function askDoctorQuestion(rawQuestion) {
+    const q = String(rawQuestion || "").trim();
+    if (!q) return;
+    stopMic({ submitPending: false });
+    appendChat("user", q);
+    const summary = document.getElementById("resultSummary")?.textContent?.trim() || "";
+    try {
+      const r = await origFetch("/api/doctor/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: q,
+          language: getLang(),
+          report_summary: summary,
+          last_brand: sim.lastBrand,
+        }),
+      });
+      if (!r.ok) throw new Error("Doctor Q&A HTTP " + r.status);
+      const data = await r.json();
+      if (data.last_brand) sim.lastBrand = data.last_brand;
+      const reply = data.reply || stxt("greeting");
+      appendChat("doctor", reply, data.on_topic === false);
+      await speakDoctorReply(reply);
+    } catch (err) {
+      setSimLog(String(err?.message || err));
+    }
+  }
+
+  function startMicQuestion({ isAuto = false } = {}) {
+    if (sim.listening) {
+      stopMic({ submitPending: true });
+      return;
+    }
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (sim.useDirectMic || !SR) {
+      startDirectMicRecording({ isAuto });
+      return;
+    }
+
+    stopMic({ submitPending: false });
+    const rec = new SR();
+    rec.lang = LOCALE[getLang()] || "en-IN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    sim.rec = rec;
+    sim.heardBuffer = "";
+    sim.submittedThisRun = false;
+
+    rec.onstart = () => {
+      setMicBtnState(true);
+      setSimLog(stxt("listening"), "listening");
+    };
+
+    rec.onresult = (ev) => {
+      let interim = "";
+      let finalText = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const piece = ev.results[i][0]?.transcript || "";
+        if (ev.results[i].isFinal) finalText += piece;
+        else interim += piece;
+      }
+      const combined = (finalText || interim).trim();
+      if (combined) {
+        sim.heardBuffer = combined;
+        const inp = document.getElementById("rxuSimInp");
+        if (inp) inp.value = combined;
+      }
+      if (finalText.trim() && !sim.submittedThisRun) {
+        sim.submittedThisRun = true;
+        const inp = document.getElementById("rxuSimInp");
+        if (inp) inp.value = "";
+        stopMic({ submitPending: false });
+        askDoctorQuestion(finalText.trim());
+      }
+    };
+
+    rec.onerror = (ev) => {
+      const code = ev?.error || "unknown";
+      stopMic({ submitPending: false });
+      if (code === "network" || code === "service-not-allowed") {
+        sim.useDirectMic = true;
+        startDirectMicRecording({ isAuto });
+        return;
+      }
+      if (code === "not-allowed") setSimLog(stxt("micDenied"), "micDenied");
+      else if (code === "audio-capture") setSimLog(stxt("micNoHw"), "micNoHw");
+      else if (code === "no-speech") { if (!isAuto) setSimLog(stxt("micNoSpeech"), "micNoSpeech"); }
+      else if (code !== "aborted") setSimLog(`Mic error (${code})`);
+    };
+
+    rec.onend = () => {
+      stopMic({ submitPending: true });
+    };
+
+    try {
+      rec.start();
+    } catch (_) {
+      sim.useDirectMic = true;
+      startDirectMicRecording({ isAuto });
     }
   }
 
@@ -274,10 +723,13 @@
         setSimLiveUi(true);
         setSimLog(stxt("liveLog"), "liveLog");
         try { client.sendAudioData(new Uint8Array(6000)); } catch (_) {}
-        setTimeout(() => speakViaSimli(stxt("greeting")), 350);
+        const g = stxt("greeting");
+        appendChat("doctor", g, false);
+        setTimeout(() => speakDoctorReply(g), 350);
       });
 
       const onEnd = (msg, key = null) => {
+        stopMic({ submitPending: false });
         sim.connecting = false;
         sim.client = null;
         setSimLiveUi(false);
@@ -301,6 +753,7 @@
   }
 
   async function endSimliCall() {
+    stopMic({ submitPending: false });
     sim.sendSeq += 1;
     const c = sim.client;
     sim.client = null;
@@ -375,8 +828,20 @@
               <option value="daniel">Daniel</option>
             </select>
             <button type="button" class="rxu-btn rxu-btn-emerald" id="rxuSimStart"></button>
-            <button type="button" class="rxu-btn rxu-btn-primary" id="rxuSimGreet"></button>
+            <button type="button" class="rxu-btn rxu-btn-primary" id="rxuSimMic"></button>
             <button type="button" class="rxu-btn rxu-btn-danger" id="rxuSimEnd" disabled></button>
+          </div>
+          <div class="rxu-sim-chat">
+            <div class="rxu-sim-askrow">
+              <input id="rxuSimInp" class="rxu-sim-input" type="text" autocomplete="off">
+              <button type="button" class="rxu-btn rxu-btn-primary rxu-btn-sm" id="rxuSimSend"></button>
+            </div>
+            <div id="rxuSimChips" class="rxu-sim-chips"></div>
+            <label class="rxu-sim-auto">
+              <input type="checkbox" id="rxuSimAuto">
+              <span id="rxuSimAutoTxt"></span>
+            </label>
+            <div id="rxuSimFeed" class="rxu-sim-feed"></div>
           </div>
           <div id="rxuSimLog" class="rxu-simli-log"></div>
         </div>
@@ -390,19 +855,29 @@
     toggleBtn.addEventListener("click", () => {
       sim.open = !sim.open;
       drawer.classList.toggle("hidden", !sim.open);
+      if (!sim.open) stopMic({ submitPending: false });
       refreshSimliLabels();
     });
     drawer.querySelector("#rxuSimClose").addEventListener("click", () => {
       sim.open = false;
+      stopMic({ submitPending: false });
       drawer.classList.add("hidden");
       refreshSimliLabels();
     });
     drawer.querySelector("#rxuSimStart").addEventListener("click", startSimliCall);
     drawer.querySelector("#rxuSimEnd").addEventListener("click", endSimliCall);
-    drawer.querySelector("#rxuSimGreet").addEventListener("click", () => {
-      if (!sim.connected) { setSimLog(stxt("needStart"), "needStart"); return; }
-      const summary = document.getElementById("resultSummary")?.textContent?.trim();
-      speakViaSimli(summary || stxt("greeting"));
+    drawer.querySelector("#rxuSimMic").addEventListener("click", () => startMicQuestion({ isAuto: false }));
+
+    const sendQ = () => {
+      const inp = document.getElementById("rxuSimInp");
+      const val = inp?.value?.trim();
+      if (!val) return;
+      inp.value = "";
+      askDoctorQuestion(val);
+    };
+    drawer.querySelector("#rxuSimSend").addEventListener("click", sendQ);
+    drawer.querySelector("#rxuSimInp").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); sendQ(); }
     });
     document.getElementById("languageSelect")?.addEventListener("change", refreshSimliLabels);
     window.addEventListener("beforeunload", () => { if (sim.connected) endSimliCall(); });

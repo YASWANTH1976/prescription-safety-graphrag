@@ -83,3 +83,28 @@
 .rxu-simli-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rxu-simli-select{background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:999px;padding:6px 12px;font-size:.78rem;font-weight:700}
 .rxu-simli-log{font-size:.77rem;color:#93c5fd;min-height:18px}
+
+.rxu-sim-chat{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.rxu-sim-askrow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.rxu-sim-input{flex:1;min-width:190px;padding:8px 12px;border-radius:999px;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:.82rem;outline:none}
+.rxu-sim-input:focus{border-color:#38bdf8}
+.rxu-sim-auto{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;color:#cbd5e1;cursor:pointer}
+.rxu-sim-feed{max-height:112px;overflow-y:auto;background:rgba(2,6,23,.65);border:1px solid rgba(148,163,184,.22);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:.79rem;line-height:1.38}
+.rxu-sim-msg-u{color:#93c5fd}
+.rxu-sim-msg-d{color:#f8fafc}
+.rxu-sim-msg-off{color:#fca5a5}
+.rxu-btn-mic-on{background:#dc2626!important;border-color:#f87171!important;color:#fff!important}
+
+.rxu-sim-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rxu-sim-chip{appearance:none;border:1px solid rgba(56,189,248,.4);background:rgba(15,23,42,.8);color:#bae6fd;border-radius:999px;padding:4px 10px;font-size:.73rem;font-weight:700;cursor:pointer}
+.rxu-sim-chip:hover{background:rgba(56,189,248,.22);color:#fff}
+
+.rxu-btn-primary:hover{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.rxu-btn-emerald:hover{background:#047857;color:#fff;border-color:#047857}
+.rxu-btn-danger:hover{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.rxu-btn-3d:hover,.rxu-btn-simli:hover,.rxu-btn-purple:hover,.rxu-btn-wa:hover{filter:brightness(1.1);color:#fff}
+
+.rxu-btn.rxu-btn-primary:hover{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.rxu-btn.rxu-btn-emerald:hover{background:#047857;color:#fff;border-color:#047857}
+.rxu-btn.rxu-btn-danger:hover{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.rxu-btn.rxu-btn-3d:hover,.rxu-btn.rxu-btn-simli:hover,.rxu-btn.rxu-btn-purple:hover,.rxu-btn.rxu-btn-wa:hover{filter:brightness(1.1);color:#fff}
