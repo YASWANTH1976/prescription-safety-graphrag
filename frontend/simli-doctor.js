@@ -507,7 +507,7 @@
       proc.connect(silent);
       silent.connect(recCtx.destination);
 
-      sim.maxRecTimer = setTimeout(() => finish({ submit: true }), 8000);
+      sim.maxRecTimer = setTimeout(() => finish({ submit: true }), 60000);
       setMicBtnState(true);
       setSimLog(stxt("listening"), "listening");
     } catch (err) {
