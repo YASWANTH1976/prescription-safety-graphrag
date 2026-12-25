@@ -1,6 +1,6 @@
 (() => {
-  if (window.__rxSimliDoctorV14) return;
-  window.__rxSimliDoctorV14 = true;
+  if (window.__rxSimliDoctorV15) return;
+  window.__rxSimliDoctorV15 = true;
 
   const origFetch = window.fetch.bind(window);
   const origPlay = HTMLAudioElement.prototype.play;
@@ -197,6 +197,8 @@
     finishDirectMic: null,
     maxRecTimer: null,
     heardBuffer: "",
+    finalParts: "",
+    silenceTimer: null,
     submittedThisRun: false,
     resumeTimer: null,
     localAudio: null,
@@ -297,6 +299,8 @@
   function stopMic({ submitPending = false } = {}) {
     clearTimeout(sim.resumeTimer);
     clearTimeout(sim.maxRecTimer);
+    clearTimeout(sim.silenceTimer);
+    sim.silenceTimer = null;
     sim.maxRecTimer = null;
 
     if (typeof sim.finishDirectMic === "function") {
@@ -499,7 +503,7 @@
           }
         } else if (heardVoice) {
           silentMs += (copy.length / sampleRate) * 1000;
-          if (silentMs >= 1600) finish({ submit: true });
+          if (silentMs >= 3000) finish({ submit: true });
         }
       };
 
@@ -622,11 +626,21 @@
     const rec = new SR();
     rec.lang = LOCALE[getLang()] || "en-IN";
     rec.interimResults = true;
-    rec.continuous = false;
+    rec.continuous = true;
     rec.maxAlternatives = 1;
     sim.rec = rec;
     sim.heardBuffer = "";
+    sim.finalParts = "";
     sim.submittedThisRun = false;
+
+    const armSilenceSend = () => {
+      clearTimeout(sim.silenceTimer);
+      sim.silenceTimer = setTimeout(() => {
+        if (sim.listening && !sim.submittedThisRun && sim.heardBuffer.trim()) {
+          stopMic({ submitPending: true });
+        }
+      }, 3000);
+    };
 
     rec.onstart = () => {
       setMicBtnState(true);
@@ -635,24 +649,22 @@
 
     rec.onresult = (ev) => {
       let interim = "";
-      let finalText = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const piece = ev.results[i][0]?.transcript || "";
-        if (ev.results[i].isFinal) finalText += piece;
-        else interim += piece;
+        const piece = (ev.results[i][0]?.transcript || "").trim();
+        if (!piece) continue;
+        if (ev.results[i].isFinal) {
+          sim.finalParts = (sim.finalParts ? sim.finalParts + " " : "") + piece;
+        } else {
+          interim += (interim ? " " : "") + piece;
+        }
       }
-      const combined = (finalText || interim).trim();
+      const combined = (sim.finalParts + (interim ? " " + interim : "")).trim();
       if (combined) {
         sim.heardBuffer = combined;
         const inp = document.getElementById("rxuSimInp");
         if (inp) inp.value = combined;
-      }
-      if (finalText.trim() && !sim.submittedThisRun) {
-        sim.submittedThisRun = true;
-        const inp = document.getElementById("rxuSimInp");
-        if (inp) inp.value = "";
-        stopMic({ submitPending: false });
-        askDoctorQuestion(finalText.trim());
+        setSimLog(stxt("hearingVoice"), "hearingVoice");
+        armSilenceSend();
       }
     };
 
