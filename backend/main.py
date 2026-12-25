@@ -1541,3 +1541,6 @@ async def doctor_transcribe(req: _DoctorTranscribeReq):
 
 from backend.community_store import community_router as _community_router
 app.include_router(_community_router)
+
+from backend.voice_fastpath import attach_voice_fastpath as _attach_voice_fastpath
+_attach_voice_fastpath(app)

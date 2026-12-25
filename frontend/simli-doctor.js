@@ -1,6 +1,6 @@
 (() => {
-  if (window.__rxSimliDoctorV15) return;
-  window.__rxSimliDoctorV15 = true;
+  if (window.__rxSimliDoctorV17) return;
+  window.__rxSimliDoctorV17 = true;
 
   const origFetch = window.fetch.bind(window);
   const origPlay = HTMLAudioElement.prototype.play;
@@ -38,8 +38,8 @@
       connecting: "Connecting photorealistic video stream...",
       liveLog: "Live (up to 3 min idle)! Tap Talk to Doctor, type, or tap a chip below.",
       speaking: "Doctor is replying...",
-      listening: "Listening... speak clearly, then pause or click the red button to send.",
-      hearingVoice: "Hearing your voice... pause or click the red button to send.",
+      listening: "Listening... speak clearly, then pause 3s or click the red button to send.",
+      hearingVoice: "Hearing your voice... pause 3s or click the red button to send.",
       transcribing: "Understanding your voice...",
       stopped: "Video stopped (0 Simli minutes running). Text/Voice Q&A still works via Audio Orb.",
       ended: "Video session ended. Click Start Live Video to reconnect.",
@@ -186,6 +186,9 @@
     client: null,
     connected: false,
     connecting: false,
+    sdkPromise: null,
+    greetingCache: {},
+    greetingPending: {},
     decodeCtx: null,
     suppressLocalUntil: 0,
     sendSeq: 0,
@@ -226,6 +229,54 @@
       mb.classList.toggle("rxu-btn-mic-on", active);
       mb.textContent = active ? stxt("micLive") : stxt("micIdle");
     }
+  }
+
+  function preloadSimliSdk() {
+    if (!sim.sdkPromise) {
+      sim.sdkPromise = import("https://esm.sh/simli-client").catch((err) => {
+        sim.sdkPromise = null;
+        throw err;
+      });
+    }
+    return sim.sdkPromise;
+  }
+
+  function prewarmGreetingAudio(lang) {
+    const l = SIM_COPY[lang] ? lang : "en";
+    if (sim.greetingCache[l] || sim.greetingPending[l]) return;
+    const g = SIM_COPY[l].greeting;
+    sim.greetingPending[l] = origFetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: g.slice(0, 440), language: l }),
+    })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => {
+        if (b && b.size > 400) sim.greetingCache[l] = b;
+      })
+      .catch(() => {})
+      .finally(() => {
+        delete sim.greetingPending[l];
+      });
+  }
+
+  function base64ToAudioBlob(b64) {
+    const bin = atob(b64);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: "audio/mpeg" });
+  }
+
+  async function fetchTtsBlob(text, lang) {
+    const clean = String(text || "").trim();
+    if (!clean) return null;
+    const r = await origFetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: clean.slice(0, 440), language: lang }),
+    });
+    if (!r.ok) throw new Error("TTS HTTP " + r.status);
+    return r.blob();
   }
 
   function appendChat(role, text, offTopic = false) {
@@ -278,6 +329,7 @@
       });
     }
     renderQuickChips();
+    if (sim.open) prewarmGreetingAudio(getLang());
     if (sim.lastLogKey) setSimLog(stxt(sim.lastLogKey), sim.lastLogKey);
   }
 
@@ -300,8 +352,8 @@
     clearTimeout(sim.resumeTimer);
     clearTimeout(sim.maxRecTimer);
     clearTimeout(sim.silenceTimer);
-    sim.silenceTimer = null;
     sim.maxRecTimer = null;
+    sim.silenceTimer = null;
 
     if (typeof sim.finishDirectMic === "function") {
       const fn = sim.finishDirectMic;
@@ -314,6 +366,7 @@
     const oldRec = sim.rec;
     sim.rec = null;
     sim.heardBuffer = "";
+    sim.finalParts = "";
     setMicBtnState(false);
     if (oldRec) {
       oldRec.onresult = null;
@@ -337,7 +390,7 @@
       if (sim.open && document.getElementById("rxuSimAuto")?.checked && !sim.listening) {
         startMicQuestion({ isAuto: true });
       }
-    }, Math.max(1100, delayMs));
+    }, Math.max(900, delayMs));
   }
 
   async function blobToPcm16k(blob) {
@@ -527,19 +580,21 @@
     }
   }
 
-  async function streamBlobToSimli(blob) {
+  async function streamBlobToSimli(blob, { clear = true, seq = null } = {}) {
     if (!sim.connected || !sim.client) return 0;
-    const seq = ++sim.sendSeq;
+    const mySeq = seq !== null ? seq : ++sim.sendSeq;
     try {
       const { bytes, durationMs } = await blobToPcm16k(blob);
-      if (seq !== sim.sendSeq || !sim.connected || !sim.client) return 0;
-      try {
-        if (typeof sim.client.ClearBuffer === "function") sim.client.ClearBuffer();
-        else if (typeof sim.client.clearBuffer === "function") sim.client.clearBuffer();
-      } catch (_) {}
+      if (mySeq !== sim.sendSeq || !sim.connected || !sim.client) return 0;
+      if (clear) {
+        try {
+          if (typeof sim.client.ClearBuffer === "function") sim.client.ClearBuffer();
+          else if (typeof sim.client.clearBuffer === "function") sim.client.clearBuffer();
+        } catch (_) {}
+      }
       const chunkSize = 6000;
       for (let off = 0; off < bytes.length; off += chunkSize) {
-        if (seq !== sim.sendSeq || !sim.connected || !sim.client) return 0;
+        if (mySeq !== sim.sendSeq || !sim.connected || !sim.client) return 0;
         sim.client.sendAudioData(bytes.subarray(off, Math.min(off + chunkSize, bytes.length)));
       }
       return durationMs;
@@ -549,34 +604,67 @@
     }
   }
 
-  async function speakDoctorReply(text) {
+  function playLocalBlobOnce(blob, seq) {
+    return new Promise((resolve) => {
+      if (seq !== sim.sendSeq) { resolve(); return; }
+      if (sim.localAudio) { try { sim.localAudio.pause(); } catch (_) {} }
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      sim.localAudio = audio;
+      const done = () => {
+        URL.revokeObjectURL(url);
+        if (sim.localAudio === audio) sim.localAudio = null;
+        resolve();
+      };
+      audio.addEventListener("ended", done, { once: true });
+      audio.addEventListener("error", done, { once: true });
+      audio.play().catch(done);
+    });
+  }
+
+  async function playPipelinedReply({ firstBlob, restText, lang, t0 = null, ttsCached = false }) {
+    stopMic({ submitPending: false });
+    const seq = ++sim.sendSeq;
+    const restPromise = restText ? fetchTtsBlob(restText, lang).catch(() => null) : null;
+    const firstMs = t0 ? Math.round(performance.now() - t0) : null;
+    const badge = firstMs !== null ? ` (${firstMs}ms${ttsCached ? " \u2022 cached" : ""})` : "";
+    setSimLog(`${stxt("speaking")}${badge}`, null);
+
+    if (sim.connected && sim.client) {
+      const tStart = performance.now();
+      const dur1 = await streamBlobToSimli(firstBlob, { clear: true, seq });
+      let dur2 = 0;
+      if (restPromise) {
+        const blob2 = await restPromise;
+        if (blob2 && seq === sim.sendSeq && sim.connected && sim.client) {
+          dur2 = await streamBlobToSimli(blob2, { clear: false, seq });
+        }
+      }
+      if (seq === sim.sendSeq) {
+        const elapsed = performance.now() - tStart;
+        scheduleAutoListen(Math.max(0, dur1 + dur2 - elapsed) + 950);
+      }
+    } else {
+      await playLocalBlobOnce(firstBlob, seq);
+      if (restPromise && seq === sim.sendSeq) {
+        const blob2 = await restPromise;
+        if (blob2 && seq === sim.sendSeq) {
+          await playLocalBlobOnce(blob2, seq);
+        }
+      }
+      if (seq === sim.sendSeq) scheduleAutoListen(600);
+    }
+  }
+
+  async function speakDoctorReply(text, { cachedBlob = null, t0 = null } = {}) {
     const clean = String(text || "").trim();
     if (!clean) return;
     stopMic({ submitPending: false });
     setSimLog(stxt("speaking"), "speaking");
     try {
-      const r = await origFetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean.slice(0, 440), language: getLang() }),
-      });
-      if (!r.ok) throw new Error("TTS HTTP " + r.status);
-      const blob = await r.blob();
-
-      if (sim.connected && sim.client) {
-        const durMs = await streamBlobToSimli(blob);
-        scheduleAutoListen(durMs + 1000);
-      } else {
-        if (sim.localAudio) { try { sim.localAudio.pause(); } catch (_) {} }
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        sim.localAudio = audio;
-        audio.addEventListener("ended", () => {
-          URL.revokeObjectURL(url);
-          scheduleAutoListen(600);
-        });
-        await audio.play();
-      }
+      const blob = cachedBlob || (await fetchTtsBlob(clean, getLang()));
+      if (!blob) return;
+      await playPipelinedReply({ firstBlob: blob, restText: "", lang: getLang(), t0, ttsCached: Boolean(cachedBlob) });
     } catch (err) {
       setSimLog(String(err?.message || err));
     }
@@ -588,23 +676,52 @@
     stopMic({ submitPending: false });
     appendChat("user", q);
     const summary = document.getElementById("resultSummary")?.textContent?.trim() || "";
+    const lang = getLang();
+    const t0 = performance.now();
     try {
-      const r = await origFetch("/api/doctor/ask", {
+      let data = null;
+      const rFast = await origFetch("/api/doctor/ask_fast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
-          language: getLang(),
+          language: lang,
           report_summary: summary,
           last_brand: sim.lastBrand,
         }),
       });
-      if (!r.ok) throw new Error("Doctor Q&A HTTP " + r.status);
-      const data = await r.json();
+      if (rFast.ok) {
+        data = await rFast.json();
+      } else {
+        const r = await origFetch("/api/doctor/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: q,
+            language: lang,
+            report_summary: summary,
+            last_brand: sim.lastBrand,
+          }),
+        });
+        if (!r.ok) throw new Error("Doctor Q&A HTTP " + r.status);
+        data = await r.json();
+      }
       if (data.last_brand) sim.lastBrand = data.last_brand;
       const reply = data.reply || stxt("greeting");
       appendChat("doctor", reply, data.on_topic === false);
-      await speakDoctorReply(reply);
+
+      if (data.audio_first_b64) {
+        const firstBlob = base64ToAudioBlob(data.audio_first_b64);
+        await playPipelinedReply({
+          firstBlob,
+          restText: data.rest_text || "",
+          lang,
+          t0,
+          ttsCached: Boolean(data.tts_cached),
+        });
+      } else {
+        await speakDoctorReply(reply, { t0 });
+      }
     } catch (err) {
       setSimLog(String(err?.message || err));
     }
@@ -703,21 +820,32 @@
     const videoEl = document.getElementById("rxuSimVideo");
     const audioEl = document.getElementById("rxuSimAudio");
     const preset = document.getElementById("rxuSimFace")?.value || "doctor";
+    const lang = getLang();
+
+    // Warm AudioContext & greeting cache inside user click gesture
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!sim.decodeCtx) sim.decodeCtx = new AC();
+      if (sim.decodeCtx.state === "suspended") sim.decodeCtx.resume().catch(() => {});
+    } catch (_) {}
+    prewarmGreetingAudio(lang);
 
     try {
-      const r = await origFetch("/api/simli/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ face_preset: preset }),
-      });
-      if (!r.ok) {
-        const errData = await r.json().catch(() => ({}));
-        throw new Error(errData.detail || ("HTTP " + r.status));
+      // Run Simli session request and SDK module resolution in parallel
+      const [resp, mod] = await Promise.all([
+        origFetch("/api/simli/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ face_preset: preset }),
+        }),
+        preloadSimliSdk(),
+      ]);
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.detail || ("HTTP " + resp.status));
       }
-      const data = await r.json();
-      setSimLog(stxt("loadingClient"), "loadingClient");
+      const data = await resp.json();
 
-      const mod = await import("https://esm.sh/simli-client");
       const SimliClient = mod.SimliClient || mod.default?.SimliClient || mod.default;
       const LogLevel = mod.LogLevel || { ERROR: 3 };
       if (!SimliClient) throw new Error("Could not load SimliClient module.");
@@ -735,9 +863,13 @@
         setSimLiveUi(true);
         setSimLog(stxt("liveLog"), "liveLog");
         try { client.sendAudioData(new Uint8Array(6000)); } catch (_) {}
+        const curLang = getLang();
         const g = stxt("greeting");
         appendChat("doctor", g, false);
-        setTimeout(() => speakDoctorReply(g), 350);
+        setTimeout(() => {
+          const cached = sim.greetingCache[curLang] || null;
+          speakDoctorReply(g, { cachedBlob: cached });
+        }, 160);
       });
 
       const onEnd = (msg, key = null) => {
@@ -867,7 +999,13 @@
     toggleBtn.addEventListener("click", () => {
       sim.open = !sim.open;
       drawer.classList.toggle("hidden", !sim.open);
-      if (!sim.open) stopMic({ submitPending: false });
+      if (sim.open) {
+        // Preload Simli SDK + greeting audio immediately (uses 0 Simli minutes)
+        preloadSimliSdk().catch(() => {});
+        prewarmGreetingAudio(getLang());
+      } else {
+        stopMic({ submitPending: false });
+      }
       refreshSimliLabels();
     });
     drawer.querySelector("#rxuSimClose").addEventListener("click", () => {
