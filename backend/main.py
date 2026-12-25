@@ -1538,3 +1538,6 @@ async def doctor_transcribe(req: _DoctorTranscribeReq):
     """Server-side WAV transcription fallback when browser SpeechRecognition hits network errors."""
     lang = req.language if req.language in ("en", "hi", "te", "ta") else "en"
     return await _simli_asyncio.to_thread(_stt_transcribe_sync, req.audio_b64, lang)
+
+from backend.community_store import community_router as _community_router
+app.include_router(_community_router)

@@ -10,3 +10,4 @@ reports/
 data/raw/
 tests/
 backend/data/*.db
+backend/data/community.db
