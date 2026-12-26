@@ -1548,3 +1548,13 @@ _attach_voice_fastpath(app)
 # --- GEO_LANG_AUTO_DETECT ---
 from backend.geo_lang import attach_geo_language as _attach_geo_language
 _attach_geo_language(app)
+
+# --- USER_PILL_CACHE_STAGE ---
+from backend.user_pill_cache import attach_user_pill_cache as _attach_user_pill_cache
+_attach_user_pill_cache(
+    app,
+    db_path=globals().get("_HOLO_DB_PATH"),
+    extract_fn=globals().get("_doc_extract_brands"),
+    canon_fn=globals().get("_doc_canon"),
+    major_pairs=globals().get("_DOC_MAJOR_PAIRS"),
+)

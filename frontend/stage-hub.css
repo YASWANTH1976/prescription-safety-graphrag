@@ -1,0 +1,560 @@
+/* Above-the-fold Split Hero Hub + Compact Right-Side 3D Pill Hologram Stage */
+.rxh-hub {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.92fr);
+  gap: 14px;
+  align-items: stretch;
+  margin: 0 0 14px;
+}
+
+.rxh-left,
+.rxh-stage-card {
+  border-radius: 16px;
+  border: 1.5px solid #dbe4f0;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Left Quick-Action Hub */
+.rxh-left {
+  padding: 14px 16px;
+  gap: 11px;
+  background: linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.rxh-welcome-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rxh-welcome-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.rxh-welcome-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.rxh-person-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}
+
+.rxh-person-pill.registered {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+/* Highlighted Primary Action Grid: Photo Capture & Talk to AI Doctor */
+.rxh-primary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+}
+
+.rxh-cta-box {
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1.5px solid transparent;
+}
+
+.rxh-cta-photo {
+  background: linear-gradient(145deg, #ecfdf5 0%, #d1fae5 100%);
+  border-color: #6ee7b7;
+}
+
+.rxh-cta-doctor {
+  background: linear-gradient(145deg, #eff6ff 0%, #dbeafe 100%);
+  border-color: #93c5fd;
+}
+
+.rxh-cta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rxh-cta-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rxh-cta-tag {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #334155;
+  white-space: nowrap;
+}
+
+.rxh-cta-desc {
+  margin: 0;
+  font-size: 0.74rem;
+  color: #334155;
+  line-height: 1.3;
+}
+
+.rxh-cta-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.rxh-btn-hero {
+  appearance: none;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 13px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 120px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.14);
+}
+
+.rxh-btn-hero:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.rxh-btn-photo-main {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+}
+
+.rxh-btn-upload-alt {
+  background: #ffffff;
+  color: #065f46;
+  border: 1.5px solid #10b981;
+  box-shadow: none;
+}
+
+.rxh-btn-doctor-main {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+}
+
+.rxh-btn-video-opt {
+  background: #ffffff;
+  color: #1e40af;
+  border: 1.5px solid #60a5fa;
+  box-shadow: none;
+  font-size: 0.77rem;
+  padding: 7px 10px;
+}
+
+/* Secondary Quiet Utility Strip */
+.rxh-secondary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.rxh-sec-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rxh-btn-sec {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.rxh-btn-sec:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.rxh-btn-end {
+  color: #991b1b;
+  border-color: #fecaca;
+  background: #fff5f5;
+}
+
+.rxh-btn-end:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+/* Right Compact 3D Pill Collision & Hologram Stage */
+.rxh-stage-card {
+  background: linear-gradient(180deg, #0b1224 0%, #0f172a 100%);
+  border-color: #1e293b;
+  color: #f8fafc;
+}
+
+.rxh-stage-card[data-risk="danger"] {
+  border-color: #ef4444;
+  box-shadow: 0 8px 26px rgba(239, 68, 68, 0.22);
+}
+
+.rxh-stage-card[data-risk="safe"] {
+  border-color: #10b981;
+}
+
+.rxh-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: rgba(15, 23, 42, 0.9);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  flex-wrap: wrap;
+}
+
+.rxh-stage-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rxh-stage-title {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rxh-pill-count {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+/* User (default) vs Student Toggle */
+.rxh-mode-switch {
+  display: inline-flex;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.rxh-mode-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rxh-mode-btn.active[data-mode="user"] {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+}
+
+.rxh-mode-btn.active[data-mode="student"] {
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
+}
+
+.rxh-stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  font-size: 0.71rem;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.45);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.rxh-risk-chip {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+.rxh-stage-card[data-risk="danger"] .rxh-risk-chip {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
+}
+
+.rxh-stage-card[data-risk="safe"] .rxh-risk-chip {
+  background: rgba(16, 185, 129, 0.24);
+  color: #a7f3d0;
+}
+
+.rxh-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 192px;
+  background: radial-gradient(circle at 50% 62%, #13254a 0%, #091124 68%, #050914 100%);
+  cursor: grab;
+  overflow: hidden;
+}
+
+.rxh-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.rxh-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.rxh-canvas-hint {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  font-size: 0.66rem;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.rxh-alert-strip {
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(220, 38, 38, 0.22);
+  color: #fecaca;
+  border-top: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.rxh-alert-strip.hidden {
+  display: none;
+}
+
+/* Tablet Chips + Quick Add Bar inside 3D Stage */
+.rxh-stage-foot {
+  padding: 8px 10px;
+  background: rgba(15, 23, 42, 0.96);
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rxh-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 58px;
+  overflow-y: auto;
+}
+
+.rxh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.rxh-chip.danger {
+  background: rgba(153, 27, 27, 0.45);
+  border-color: #f87171;
+  color: #fee2e2;
+}
+
+.rxh-chip.safe {
+  background: rgba(6, 95, 70, 0.42);
+  border-color: #34d399;
+  color: #d1fae5;
+}
+
+.rxh-chip-x {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 1px;
+  opacity: 0.8;
+}
+
+.rxh-chip-x:hover {
+  opacity: 1;
+}
+
+.rxh-add-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.rxh-add-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  font-size: 0.75rem;
+  outline: none;
+}
+
+.rxh-add-input::placeholder {
+  color: #94a3b8;
+}
+
+.rxh-add-input:focus {
+  border-color: #38bdf8;
+}
+
+.rxh-add-btn,
+.rxh-reset-btn {
+  appearance: none;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rxh-add-btn {
+  border: none;
+  background: #38bdf8;
+  color: #0f172a;
+}
+
+.rxh-reset-btn {
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: transparent;
+  color: #cbd5e1;
+}
+
+.rxh-reset-btn:hover {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+/* Keep existing top bar slightly sleeker so above-the-fold stays clean */
+#rxuBar {
+  margin-bottom: 10px !important;
+}
+
+/* Optional Live Video Collapse helper inside Simli drawer */
+.rxh-simli-video-collapsed video,
+.rxh-simli-video-collapsed .rxu-sim-video-wrap {
+  display: none !important;
+}
+
+.rxh-simli-opt-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.rxh-simli-photo-btn {
+  appearance: none;
+  border: 1.5px solid #10b981;
+  background: #ecfdf5;
+  color: #065f46;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rxh-simli-vidtoggle {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 920px) {
+  .rxh-hub {
+    grid-template-columns: 1fr;
+  }
+  .rxh-primary-grid {
+    grid-template-columns: 1fr;
+  }
+  .rxh-canvas-wrap {
+    height: 185px;
+  }
+}
