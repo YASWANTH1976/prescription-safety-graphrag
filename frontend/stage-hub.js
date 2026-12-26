@@ -654,11 +654,39 @@
         ringInner.position.y = -0.92;
         pivot.add(ringInner);
 
-        const coreMesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.42, 1),
-          new THREE.MeshStandardMaterial({ color: 0x38bdf8, wireframe: true, emissive: 0x0ea5e9, emissiveIntensity: 0.65 })
-        );
-        coreMesh.position.y = 0.05;
+        // --- HOLO_CENTER_ORB_V2 ---
+        const coreMesh = new THREE.Group();
+        coreMesh.position.y = 0.08;
+        const coreSphereMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.72,
+          roughness: 0.18,
+          metalness: 0.25,
+          transparent: true,
+          opacity: 0.9,
+        });
+        const coreSphere = new THREE.Mesh(new THREE.SphereGeometry(0.44, 32, 32), coreSphereMat);
+        const coreShellMat = new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.55,
+        });
+        const coreShell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.60, 1), coreShellMat);
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.65,
+        });
+        const haloA = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.018, 12, 48), haloMat);
+        haloA.rotation.x = Math.PI / 2.6;
+        const haloB = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.014, 12, 48), haloMat);
+        haloB.rotation.x = -Math.PI / 2.8;
+        haloB.rotation.y = Math.PI / 4;
+        const coreGlowLight = new THREE.PointLight(0x38bdf8, 1.35, 8);
+        coreMesh.add(coreSphere, coreShell, haloA, haloB, coreGlowLight);
+        coreMesh.userData = { coreSphereMat, coreShellMat, haloMat, coreShell, haloA, haloB, coreGlowLight };
         pivot.add(coreMesh);
 
         const pillGroup = new THREE.Group();
@@ -728,8 +756,15 @@
           pivot.rotation.x = scene3d.rotX;
           ringOuter.rotation.z += 0.005;
           ringInner.rotation.z -= 0.008;
-          coreMesh.rotation.y += 0.014;
-          coreMesh.rotation.x += 0.007;
+          const cu = coreMesh.userData || {};
+          if (cu.coreShell) {
+            cu.coreShell.rotation.y += 0.015;
+            cu.coreShell.rotation.x += 0.007;
+          }
+          if (cu.haloA) cu.haloA.rotation.z += 0.016;
+          if (cu.haloB) cu.haloB.rotation.z -= 0.012;
+          const orbPulse = 1 + Math.sin(scene3d.pulseT * 2.1) * 0.045;
+          coreMesh.scale.set(orbPulse, orbPulse, orbPulse);
 
           scene3d.pillMeshes.forEach((holder, idx) => {
             holder.position.y = holder.userData.baseY + Math.sin(scene3d.pulseT * 1.35 + idx * 1.1) * 0.1;
@@ -849,12 +884,18 @@
         ? 0x10b981
         : 0x38bdf8;
     ringOuter.material.color.setHex(ringColor);
-    coreMesh.material.color.setHex(ringColor);
-    coreMesh.material.emissive.setHex(ringColor);
-    coreMesh.visible = n === 0;
+    const cu = coreMesh.userData || {};
+    if (cu.coreSphereMat) {
+      cu.coreSphereMat.color.setHex(ringColor);
+      cu.coreSphereMat.emissive.setHex(ringColor);
+    }
+    if (cu.coreShellMat) cu.coreShellMat.color.setHex(ringColor);
+    if (cu.haloMat) cu.haloMat.color.setHex(ringColor);
+    if (cu.coreGlowLight) cu.coreGlowLight.color.setHex(ringColor);
+    coreMesh.visible = true; // Center hologram orb always stays alive
 
-    const radius = n <= 1 ? 0 : Math.min(2.65, 1.35 + n * 0.22);
-    const camZ = n <= 2 ? 5.5 : Math.min(8.6, 5.3 + n * 0.35);
+    const radius = n <= 1 ? 1.65 : Math.min(2.85, 1.55 + n * 0.2);
+    const camZ = n <= 2 ? 5.8 : Math.min(8.9, 5.5 + n * 0.35);
     camera.position.set(0, 1.55 + Math.min(0.6, n * 0.05), camZ);
     camera.lookAt(0, 0.15, 0);
 
@@ -862,9 +903,9 @@
 
     items.forEach((tab, idx) => {
       const holder = new THREE.Group();
-      const angle = n === 1 ? 0 : (idx / n) * Math.PI * 2;
-      const x = n === 1 ? 0 : Math.cos(angle) * radius;
-      const z = n === 1 ? 0 : Math.sin(angle) * radius;
+      const angle = n === 1 ? 0.55 : (idx / n) * Math.PI * 2;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
       const y = n > 6 ? (idx % 2 === 0 ? 0.35 : -0.18) : 0.12;
 
       holder.position.set(x, y, z);

@@ -1560,3 +1560,9 @@ _attach_user_pill_cache(
     doctor_ask_fn=globals().get("doctor_ask"),
     doctor_req_cls=globals().get("_DoctorAskReq"),
 )
+
+# --- PWA_AND_COMMUNITY_STORIES ---
+from backend.pwa_routes import attach_pwa_routes as _attach_pwa_routes
+_attach_pwa_routes(app)
+from backend.community_stories import stories_router as _stories_router
+app.include_router(_stories_router)

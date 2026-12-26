@@ -1,0 +1,456 @@
+/* Startup Suite: PIN-Only Unlock, Saved Confirmation Modal, Top Patients Stories & PWA Install */
+.rxs-pin-box {
+  border-radius: 16px;
+  background: linear-gradient(155deg, #f0fdf4 0%, #eff6ff 100%);
+  border: 1.5px solid rgba(37, 99, 235, 0.25);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rxs-pin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rxs-pin-saved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #065f46;
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.rxs-pin-switch-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rxs-pin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rxs-pin-input {
+  width: 170px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  border: 1.5px solid #93c5fd;
+  background: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-align: center;
+  color: #0f172a;
+  outline: none;
+}
+
+.rxs-pin-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.rxs-pin-unlock-btn {
+  appearance: none;
+  border: none;
+  border-radius: 13px;
+  min-height: 46px;
+  padding: 10px 18px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+}
+
+.rxs-pin-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.rxs-hide-legacy {
+  display: none !important;
+}
+
+/* Modal Backdrop & Apple-Style Sheet */
+.rxs-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(6px);
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.rxs-modal-backdrop.hidden {
+  display: none;
+}
+
+.rxs-modal {
+  width: 100%;
+  max-width: 470px;
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 24px 22px 20px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  animation: rxsPop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+}
+
+@keyframes rxsPop {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.rxs-modal-check {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #10b981, #059669);
+  color: #ffffff;
+  font-size: 1.7rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 12px;
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.32);
+}
+
+.rxs-modal-title {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rxs-modal-sub {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.42;
+}
+
+.rxs-id-hero {
+  border-radius: 16px;
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  padding: 12px 14px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.rxs-id-hero-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #047857;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rxs-id-hero-val {
+  display: block;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #0f172a;
+  margin-top: 3px;
+}
+
+.rxs-id-hero-note {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #065f46;
+}
+
+.rxs-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.rxs-mbtn {
+  appearance: none;
+  border-radius: 13px;
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.rxs-mbtn-wa {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #16a34a;
+}
+
+.rxs-mbtn-primary {
+  width: 100%;
+  background: linear-gradient(180deg, #0f172a, #1e293b);
+  color: #ffffff;
+  border: none;
+  min-height: 48px;
+  font-size: 0.96rem;
+}
+
+/* Community Top Patients Showcase (Top 3 -> Top 10) */
+.rxs-stories-card {
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+  padding: 18px 20px;
+  margin: 0 0 16px;
+}
+
+.rxs-stories-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.rxs-stories-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.rxs-stories-sub {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.rxs-stories-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rxs-sbtn {
+  appearance: none;
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.rxs-sbtn-primary {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.rxs-sbtn-wa {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #16a34a;
+}
+
+.rxs-stories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 11px;
+}
+
+.rxs-story-item {
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  border: 1px solid #e2e8f0;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rxs-story-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rxs-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.rxs-story-name {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #0f172a;
+}
+
+.rxs-story-meta {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+.rxs-story-stars {
+  margin-left: auto;
+  color: #f59e0b;
+  font-size: 0.82rem;
+  letter-spacing: 1px;
+}
+
+.rxs-story-routine {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+  padding: 6px 9px;
+}
+
+.rxs-story-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.rxs-stories-empty {
+  border-radius: 14px;
+  border: 1.5px dashed #cbd5e1;
+  background: #f8fafc;
+  padding: 14px 16px;
+  font-size: 0.86rem;
+  color: #475569;
+  text-align: center;
+}
+
+.rxs-stories-foot {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Opt-in Form Controls */
+.rxs-field {
+  margin-bottom: 11px;
+}
+
+.rxs-field label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.rxs-field input,
+.rxs-field textarea,
+.rxs-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.88rem;
+  font-family: inherit;
+  color: #0f172a;
+}
+
+.rxs-privacy-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rxs-pchoice {
+  border-radius: 13px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  padding: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rxs-pchoice.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.rxs-pchoice strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+
+.rxs-pchoice span {
+  display: block;
+  font-size: 0.73rem;
+  color: #475569;
+  margin-top: 2px;
+}
+
+/* PWA Install Button highlight */
+.rxs-install-btn {
+  background: linear-gradient(135deg, #0f172a, #1d4ed8) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+@media (max-width: 640px) {
+  .rxs-modal-actions,
+  .rxs-privacy-choice {
+    grid-template-columns: 1fr;
+  }
+}
