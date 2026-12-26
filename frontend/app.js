@@ -3086,7 +3086,7 @@ function _applyAutoDetectedLanguage(lang, region) {
     const url = qs.toString() ? `/api/detect-language?${qs}` : "/api/detect-language";
     const res = await fetch(url, { signal: ctrl.signal });
     let data = res.ok ? await res.json() : null;
-    if (!isDebug && (!data || data.source === "fallback")) {
+    if (!isDebug && (!data || data.source === "fallback" || (!data.region && data.lang === "en"))) {
       try {
         const gRes = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
         if (gRes.ok) {
