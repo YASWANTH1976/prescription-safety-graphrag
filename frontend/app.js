@@ -3068,16 +3068,36 @@ function _applyAutoDetectedLanguage(lang, region) {
     }
   }
 
+  const STATE_MAP = {
+    "andhra pradesh": "te", "telangana": "te",
+    "tamil nadu": "ta", "puducherry": "ta", "pondicherry": "ta",
+    "uttar pradesh": "hi", "bihar": "hi", "madhya pradesh": "hi",
+    "rajasthan": "hi", "delhi": "hi", "nct of delhi": "hi",
+    "national capital territory of delhi": "hi", "haryana": "hi",
+    "jharkhand": "hi", "chhattisgarh": "hi", "uttarakhand": "hi",
+    "himachal pradesh": "hi", "chandigarh": "hi",
+  };
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 2500);
+  const timer = setTimeout(() => ctrl.abort(), 5000);
   try {
     const qs = new URLSearchParams();
     if (debugIp) qs.set("debug_ip", debugIp);
     if (debugRegion) qs.set("debug_region", debugRegion);
     const url = qs.toString() ? `/api/detect-language?${qs}` : "/api/detect-language";
     const res = await fetch(url, { signal: ctrl.signal });
-    if (!res.ok) return;
-    const data = await res.json();
+    let data = res.ok ? await res.json() : null;
+    if (!isDebug && (!data || data.source === "fallback")) {
+      try {
+        const gRes = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: ctrl.signal });
+        if (gRes.ok) {
+          const g = await gRes.json();
+          const cc = String(g.country_code || "").toUpperCase();
+          const reg = String(g.region || "").trim();
+          const mapped = cc === "IN" ? (STATE_MAP[reg.toLowerCase()] || "en") : "en";
+          data = { lang: mapped, region: reg || null, source: "geojs-client" };
+        }
+      } catch (_) {}
+    }
     if (!isDebug && _userOrProfileLockedLang) return;
     if (data && data.lang && UI_TRANSLATIONS[data.lang]) {
       _applyAutoDetectedLanguage(data.lang, data.region || null);

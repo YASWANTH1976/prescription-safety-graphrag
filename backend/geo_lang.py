@@ -19,6 +19,7 @@ STATE_TO_LANG: dict[str, str] = {
     "madhya pradesh": "hi",
     "rajasthan": "hi",
     "delhi": "hi",
+    "nct of delhi": "hi",
     "national capital territory of delhi": "hi",
     "haryana": "hi",
     "jharkhand": "hi",
@@ -26,6 +27,37 @@ STATE_TO_LANG: dict[str, str] = {
     "uttarakhand": "hi",
     "himachal pradesh": "hi",
     "chandigarh": "hi",
+}
+
+CITY_TO_LANG: dict[str, str] = {
+    "hyderabad": "te",
+    "visakhapatnam": "te",
+    "vijayawada": "te",
+    "tirupati": "te",
+    "guntur": "te",
+    "warangal": "te",
+    "nellore": "te",
+    "kurnool": "te",
+    "chittoor": "te",
+    "palamaner": "te",
+    "chennai": "ta",
+    "vellore": "ta",
+    "coimbatore": "ta",
+    "madurai": "ta",
+    "tiruchirappalli": "ta",
+    "salem": "ta",
+    "puducherry": "ta",
+    "new delhi": "hi",
+    "delhi": "hi",
+    "lucknow": "hi",
+    "patna": "hi",
+    "jaipur": "hi",
+    "bhopal": "hi",
+    "indore": "hi",
+    "kanpur": "hi",
+    "noida": "hi",
+    "gurugram": "hi",
+    "gurgaon": "hi",
 }
 
 _GEO_CACHE: dict[str, tuple[float, dict]] = {}
@@ -61,10 +93,79 @@ def _extract_client_ip(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
-def map_region_to_lang(region: Optional[str]) -> str:
-    if not region:
-        return "en"
-    return STATE_TO_LANG.get(region.strip().lower(), "en")
+def map_region_to_lang(region: Optional[str], city: Optional[str] = None) -> str:
+    if region:
+        lang = STATE_TO_LANG.get(region.strip().lower())
+        if lang:
+            return lang
+    if city:
+        lang = CITY_TO_LANG.get(city.strip().lower())
+        if lang:
+            return lang
+    return "en"
+
+
+async def _lookup_geoip(ip: str) -> Optional[dict]:
+    headers = {"User-Agent": "PrescriptionSafetyGraphRAG/1.0"}
+    async with httpx.AsyncClient(timeout=2.5, headers=headers) as client:
+        # Provider 1: GeoJS (HTTPS, IPv4/IPv6, no shared-IP monthly cap)
+        try:
+            r = await client.get(f"https://get.geojs.io/v1/ip/geo/{ip}.json")
+            if r.status_code == 200:
+                d = r.json()
+                country = (d.get("country_code") or "").upper()
+                region = (d.get("region") or "").strip() or None
+                city = (d.get("city") or "").strip() or None
+                if country:
+                    return {
+                        "lang": map_region_to_lang(region, city) if country == "IN" else "en",
+                        "region": region or city,
+                        "country": country,
+                        "source": "geoip:geojs",
+                    }
+        except Exception:
+            pass
+
+        # Provider 2: ip-api.com (fast per-minute quota)
+        try:
+            r = await client.get(
+                f"http://ip-api.com/json/{ip}",
+                params={"fields": "status,countryCode,regionName,city"},
+            )
+            if r.status_code == 200:
+                d = r.json()
+                if d.get("status") == "success":
+                    country = (d.get("countryCode") or "").upper()
+                    region = (d.get("regionName") or "").strip() or None
+                    city = (d.get("city") or "").strip() or None
+                    return {
+                        "lang": map_region_to_lang(region, city) if country == "IN" else "en",
+                        "region": region or city,
+                        "country": country or None,
+                        "source": "geoip:ip-api",
+                    }
+        except Exception:
+            pass
+
+        # Provider 3: ipwho.is (secondary backup)
+        try:
+            r = await client.get(f"https://ipwho.is/{ip}")
+            if r.status_code == 200:
+                d = r.json()
+                if d.get("success"):
+                    country = (d.get("country_code") or "").upper()
+                    region = (d.get("region") or "").strip() or None
+                    city = (d.get("city") or "").strip() or None
+                    return {
+                        "lang": map_region_to_lang(region, city) if country == "IN" else "en",
+                        "region": region or city,
+                        "country": country or None,
+                        "source": "geoip:ipwho",
+                    }
+        except Exception:
+            pass
+
+    return None
 
 
 def attach_geo_language(app: FastAPI) -> None:
@@ -92,26 +193,11 @@ def attach_geo_language(app: FastAPI) -> None:
         if cached and (now - cached[0]) < _GEO_CACHE_TTL_SEC:
             return cached[1]
 
-        try:
-            async with httpx.AsyncClient(timeout=1.5) as client:
-                resp = await client.get(f"https://ipwho.is/{ip}")
-                if resp.status_code == 200:
-                    data = resp.json()
-                    if data.get("success"):
-                        country = (data.get("country_code") or "").upper()
-                        region = (data.get("region") or "").strip() or None
-                        lang = map_region_to_lang(region) if country == "IN" else "en"
-                        result = {
-                            "lang": lang,
-                            "region": region,
-                            "country": country or None,
-                            "source": "geoip",
-                        }
-                        if len(_GEO_CACHE) >= _GEO_CACHE_MAX:
-                            _GEO_CACHE.clear()
-                        _GEO_CACHE[ip] = (now, result)
-                        return result
-        except Exception:
-            pass
+        result = await _lookup_geoip(ip)
+        if result:
+            if len(_GEO_CACHE) >= _GEO_CACHE_MAX:
+                _GEO_CACHE.clear()
+            _GEO_CACHE[ip] = (now, result)
+            return result
 
         return {"lang": "en", "region": None, "country": None, "source": "fallback"}
