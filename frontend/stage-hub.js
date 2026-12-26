@@ -1,152 +1,192 @@
 (() => {
-  if (window.__rxStageHubV1) return;
-  window.__rxStageHubV1 = true;
+  if (window.__rxStageHubV2) return;
+  window.__rxStageHubV2 = true;
+
+  const origFetch = window.fetch.bind(window);
+
+  const LANG_LOCALE = {
+    en: "en-IN",
+    hi: "hi-IN",
+    te: "te-IN",
+    ta: "ta-IN",
+  };
 
   const COPY = {
     en: {
-      welcomeGuest: "Check Medicines in 1 Tap — No Typing Needed",
-      welcomeUser: (n) => `Welcome, ${n} — Your Personal Medicine Hub`,
-      welcomeSub: "Snap a prescription photo or talk to the AI doctor right from here.",
-      guestBadge: "Guest · User Cache",
-      regBadge: (n) => `Personalized: ${n}`,
-      photoCardTitle: "Prescription Photo / Strip",
-      photoTag: "No Reading Needed",
-      photoDesc: "Take a quick photo or pick from gallery to check clashes automatically.",
+      welcomeGuest: "Your Medicine Safety Hub",
+      welcomeUser: (n) => `Welcome, ${n}`,
+      welcomeSub: "Tap to speak or snap a photo — your 3D pill stage updates automatically.",
+      guestBadge: "User Mode · Auto-Saved",
+      regBadge: (n) => `Personalized · ${n}`,
+      photoCardTitle: "Prescription Photo",
+      photoTag: "No Typing Needed",
       takePhoto: "📷 Take Photo",
-      uploadPhoto: "🖼️ Upload Photo",
+      uploadPhoto: "🖼️ Upload",
+      snapCheck: "📸 Capture & Check",
+      cancelCam: "Cancel",
+      camReady: "Point camera at prescription or strip, then tap Capture.",
+      camScanning: "Reading prescription photo...",
       doctorCardTitle: "AI Medicine Doctor",
-      doctorTag: "Live Video Optional",
-      doctorDesc: "Speak or chat about any Indian tablet. Live video avatar is optional.",
+      doctorTag: "Direct Voice",
       talkDoctor: "🎙️ Talk to Doctor",
-      startVideo: "▶ Start Live Video",
-      speakMeds: "🎤 Speak Meds",
+      listeningBtn: "🔴 Listening… Tap to Send",
+      startVideo: "▶ Live Video",
+      speakMeds: "🎤 Dictate List",
       hearGuide: "🔊 Hear Guide",
-      endCall: "⏹ End / Stop",
+      endCall: "⏹ End",
+      statusReady: "Tap Talk to Doctor or type below (e.g. \"I take Dolo and vitamin tablets\")",
+      statusListening: "Listening… speak naturally",
+      statusThinking: "Checking safety & updating 3D stage…",
+      statusSpeaking: "Doctor speaking…",
+      statusNoSpeech: "Didn't catch that — tap Talk to Doctor and speak clearly.",
+      askPh: "Ask or say your tablets (e.g. My name is Ravi, I take Dolo and vitamin tablets)…",
+      askBtn: "Send",
       stageTitleGeneric: "🧊 3D Pill Hologram",
-      stageTitlePersonal: (n) => `🧊 ${n}'s 3D Pill Hologram`,
+      stageTitlePersonal: (n) => `🧊 ${n}'s 3D Pill Stage`,
       modeUser: "👤 User",
       modeStudent: "🎓 Student",
-      userMetaGuest: "User cache active · Remembers tablets across chats",
+      userMetaGuest: "Auto-synced from your saved meds, voice & photos",
       userMetaReg: (n) => `Personalized for ${n} · Synced pill cache`,
-      studentMeta: "Student mode · Resets every chat (no cache, fast)",
+      studentMeta: "Student mode · Resets every turn (no cache)",
       countLbl: (n) => `${n} ${n === 1 ? "tablet" : "tablets"}`,
       riskIdle: "READY",
       riskSafe: "SAFE",
       riskDanger: "CLASH ALERT",
       riskStudent: "LIGHTWEIGHT",
-      addPh: "Forgot a tablet? Add name (e.g. Dolo 650)...",
-      addBtn: "+ Add",
-      resetBtn: "↺ Reset",
-      hintDrag: "Drag to rotate • Tap any 3D pill",
-      emptyUser: "Add or capture tablets — cached automatically for you",
-      emptyStudent: "Student test stage — resets fresh on each chat",
-      toggleVidHide: "🙈 Hide Optional Video",
-      toggleVidShow: "🎥 Show Optional Live Video",
+      addPh: "Add tablet name…",
+      addBtn: "Add",
+      hintDrag: "Drag to rotate • Tap any 3D pill to hear salts",
+      emptyUser: "Speak, type, or snap a photo — pills appear here automatically",
+      emptyStudent: "Student stage — resets fresh on every chat",
     },
     hi: {
-      welcomeGuest: "1 टैप में दवा जांचें — टाइप करने की ज़रूरत नहीं",
-      welcomeUser: (n) => `नमस्ते ${n} — आपका पर्सनल दवा हब`,
-      welcomeSub: "यहीं से प्रिस्क्रिप्शन की फोटो लें या AI डॉक्टर से बात करें।",
-      guestBadge: "यूज़र कैश सक्रिय",
-      regBadge: (n) => `पर्सनलाइज़्ड: ${n}`,
-      photoCardTitle: "प्रिस्क्रिप्शन फोटो / पत्ता",
-      photoTag: "आसान तरीका",
-      photoDesc: "दवा की फोटो खींचें या अपलोड करें और तुरंत खतरा जांचें।",
+      welcomeGuest: "आपका दवा सुरक्षा हब",
+      welcomeUser: (n) => `नमस्ते, ${n}`,
+      welcomeSub: "सीधे बोलें या फोटो खींचें — आपका 3D स्टेज अपने आप अपडेट होगा।",
+      guestBadge: "यूज़र मोड · ऑटो-सेव",
+      regBadge: (n) => `पर्सनलाइज़्ड · ${n}`,
+      photoCardTitle: "प्रिस्क्रिप्शन फोटो",
+      photoTag: "लिखने की ज़रूरत नहीं",
       takePhoto: "📷 फोटो खींचें",
-      uploadPhoto: "🖼️ फोटो अपलोड",
+      uploadPhoto: "🖼️ अपलोड",
+      snapCheck: "📸 कैप्चर और जांचें",
+      cancelCam: "रद्द करें",
+      camReady: "दवा के पत्ते पर कैमरा रखें और कैप्चर दबाएं।",
+      camScanning: "फोटो पढ़ रहे हैं...",
       doctorCardTitle: "AI दवा डॉक्टर",
-      doctorTag: "वीडियो वैकल्पिक",
-      doctorDesc: "किसी भी भारतीय दवा के बारे में पूछें। लाइव वीडियो वैकल्पिक है।",
+      doctorTag: "सीधी आवाज़",
       talkDoctor: "🎙️ डॉक्टर से बात करें",
+      listeningBtn: "🔴 सुन रहे हैं… भेजें",
       startVideo: "▶ लाइव वीडियो",
       speakMeds: "🎤 बोलकर लिखें",
       hearGuide: "🔊 निर्देश सुनें",
-      endCall: "⏹ रोकें / समाप्त",
+      endCall: "⏹ रोकें",
+      statusReady: "डॉक्टर से बात करें या नीचे लिखें (जैसे \"मैं डोलो और विटामिन ले रहा हूँ\")",
+      statusListening: "सुन रहे हैं… आराम से बोलें",
+      statusThinking: "सुरक्षा जांच और 3D स्टेज अपडेट हो रहा है…",
+      statusSpeaking: "डॉक्टर बोल रहे हैं…",
+      statusNoSpeech: "आवाज़ साफ़ नहीं आई — फिर से टैप करके बोलें।",
+      askPh: "दवाएं बोलें या लिखें (जैसे मेरा नाम रवि है, मैं डोलो और विटामिन लेता हूँ)…",
+      askBtn: "भेजें",
       stageTitleGeneric: "🧊 3D दवा होलोग्राम",
-      stageTitlePersonal: (n) => `🧊 ${n} का 3D होलोग्राम`,
+      stageTitlePersonal: (n) => `🧊 ${n} का 3D स्टेज`,
       modeUser: "👤 यूज़र",
       modeStudent: "🎓 स्टूडेंट",
-      userMetaGuest: "यूज़र कैश सक्रिय · पिछली दवाएं याद रहती हैं",
+      userMetaGuest: "आपकी दवाओं, आवाज़ और फोटो से ऑटो-सिंक",
       userMetaReg: (n) => `${n} के लिए पर्सनलाइज़्ड · कैश सक्रिय`,
-      studentMeta: "स्टूडेंट मोड · हर चैट पर रीसेट (बिना कैश)",
+      studentMeta: "स्टूडेंट मोड · हर चैट पर रीसेट",
       countLbl: (n) => `${n} दवाएं`,
       riskIdle: "तैयार",
       riskSafe: "सुरक्षित",
       riskDanger: "टकराव खतरा",
       riskStudent: "हल्का मोड",
-      addPh: "भूली हुई दवा जोड़ें (जैसे Dolo 650)...",
-      addBtn: "+ जोड़ें",
-      resetBtn: "↺ रीसेट",
+      addPh: "दवा जोड़ें…",
+      addBtn: "जोड़ें",
       hintDrag: "घुमाने के लिए ड्रैग करें • दवा पर टैप करें",
-      emptyUser: "दवा जोड़ें या फोटो लें — आपके लिए सेव रहेगी",
-      emptyStudent: "स्टूडेंट मोड — हर नई चैट पर रीसेट होता है",
-      toggleVidHide: "🙈 वीडियो छिपाएं",
-      toggleVidShow: "🎥 लाइव वीडियो दिखाएं",
+      emptyUser: "बोलें या फोटो खींचें — दवाएं यहाँ अपने आप दिखेंगी",
+      emptyStudent: "स्टूडेंट स्टेज — हर नई चैट पर रीसेट",
     },
     te: {
-      welcomeGuest: "1 ట్యాప్‌లో మందుల భద్రత — టైపింగ్ అవసరం లేదు",
-      welcomeUser: (n) => `స్వాగతం ${n} — మీ వ్యక్తిగత మందుల హబ్`,
-      welcomeSub: "ఇక్కడి నుండే ప్రిస్క్రిప్షన్ ఫోటో తీయండి లేదా AI డాక్టర్‌తో మాట్లాడండి.",
-      guestBadge: "యూజర్ క్యాష్ యాక్టివ్",
-      regBadge: (n) => `పర్సనలైజ్డ్: ${n}`,
-      photoCardTitle: "ప్రిస్క్రిప్షన్ ఫోటో / స్ట్రిప్",
-      photoTag: "చదవాల్సిన పని లేదు",
-      photoDesc: "మందుల ఫోటో తీయండి లేదా అప్‌లోడ్ చేయండి — వెంటనే భద్రత తనిఖీ అవుతుంది.",
+      welcomeGuest: "మీ మందుల భద్రతా హబ్",
+      welcomeUser: (n) => `స్వాగతం, ${n}`,
+      welcomeSub: "నేరుగా మాట్లాడండి లేదా ఫోటో తీయండి — 3D స్టేజ్ స్వయంచాలకంగా అప్‌డేట్ అవుతుంది.",
+      guestBadge: "యూజర్ మోడ్ · ఆటో-సేవ్",
+      regBadge: (n) => `పర్సనలైజ్డ్ · ${n}`,
+      photoCardTitle: "ప్రిస్క్రిప్షన్ ఫోటో",
+      photoTag: "టైపింగ్ అవసరం లేదు",
       takePhoto: "📷 ఫోటో తీయండి",
-      uploadPhoto: "🖼️ ఫోటో అప్‌లోడ్",
+      uploadPhoto: "🖼️ అప్‌లోడ్",
+      snapCheck: "📸 ఫోటో తీసి తనిఖీ",
+      cancelCam: "రద్దు",
+      camReady: "మందుల స్ట్రిప్ వైపు కెమెరా చూపి క్యాప్చర్ నొక్కండి.",
+      camScanning: "ఫోటో చదువుతోంది...",
       doctorCardTitle: "AI మందుల డాక్టర్",
-      doctorTag: "లైవ్ వీడియో ఐచ్ఛికం",
-      doctorDesc: "ఏ భారతీయ మాత్ర గురించైనా అడగండి. లైవ్ వీడియో ఐచ్ఛికం.",
+      doctorTag: "నేరుగా వాయిస్",
       talkDoctor: "🎙️ డాక్టర్‌తో మాట్లాడండి",
+      listeningBtn: "🔴 వింటోంది… పంపండి",
       startVideo: "▶ లైవ్ వీడియో",
       speakMeds: "🎤 మందులు చెప్పండి",
       hearGuide: "🔊 సూచనలు వినండి",
-      endCall: "⏹ ఆపు / ముగించు",
+      endCall: "⏹ ఆపు",
+      statusReady: "డాక్టర్‌తో మాట్లాడండి (ఉదా. \"నేను డోలో మరియు విటమిన్ మాత్రలు వేసుకుంటున్నాను\")",
+      statusListening: "వింటోంది… స్పష్టంగా మాట్లాడండి",
+      statusThinking: "భద్రత తనిఖీ & 3D స్టేజ్ అప్‌డేట్ అవుతోంది…",
+      statusSpeaking: "డాక్టర్ మాట్లాడుతున్నారు…",
+      statusNoSpeech: "మాట స్పష్టంగా వినిపించలేదు — మళ్ళీ ట్యాప్ చేసి చెప్పండి.",
+      askPh: "మీ మాత్రలు చెప్పండి లేదా రాయండి (ఉదా. Dolo and vitamin tablets)…",
+      askBtn: "పంపు",
       stageTitleGeneric: "🧊 3D మందుల హోలోగ్రామ్",
-      stageTitlePersonal: (n) => `🧊 ${n} 3D హోలోగ్రామ్`,
+      stageTitlePersonal: (n) => `🧊 ${n} 3D స్టేజ్`,
       modeUser: "👤 యూజర్",
       modeStudent: "🎓 స్టూడెంట్",
-      userMetaGuest: "యూజర్ క్యాష్ · మునుపటి మాత్రలు గుర్తుంటాయి",
+      userMetaGuest: "మీ మందులు, వాయిస్ & ఫోటోల నుండి ఆటో-సింక్",
       userMetaReg: (n) => `${n} కోసం పర్సనలైజ్డ్ · క్యాష్ యాక్టివ్`,
-      studentMeta: "స్టూడెంట్ మోడ్ · ప్రతి చాట్‌కు రీసెట్ (క్యాష్ లేదు)",
+      studentMeta: "స్టూడెంట్ మోడ్ · ప్రతి చాట్‌కు రీసెట్",
       countLbl: (n) => `${n} మాత్రలు`,
       riskIdle: "సిద్ధం",
       riskSafe: "సురక్షితం",
       riskDanger: "ఘర్షణ ప్రమాదం",
       riskStudent: "వేగవంతం",
-      addPh: "మర్చిపోయిన మాత్ర పేరు (ఉదా. Dolo 650)...",
-      addBtn: "+ జోడించు",
-      resetBtn: "↺ రీసెట్",
+      addPh: "మాత్ర పేరు…",
+      addBtn: "జోడించు",
       hintDrag: "తిప్పడానికి డ్రాగ్ చేయండి • మాత్రపై ట్యాప్ చేయండి",
-      emptyUser: "మాత్రలు జోడించండి లేదా ఫోటో తీయండి — మీ కోసం సేవ్ అవుతుంది",
-      emptyStudent: "స్టూడెంట్ టెస్ట్ స్టేజ్ — ప్రతి చాట్‌కు కొత్తగా మొదలవుతుంది",
-      toggleVidHide: "🙈 వీడియో దాచు",
-      toggleVidShow: "🎥 లైవ్ వీడియో చూపు",
+      emptyUser: "మాట్లాడండి లేదా ఫోటో తీయండి — మాత్రలు ఇక్కడ కనిపిస్తాయి",
+      emptyStudent: "స్టూడెంట్ స్టేజ్ — ప్రతి చాట్‌కు కొత్తగా మొదలవుతుంది",
     },
     ta: {
-      welcomeGuest: "1 தட்டில் மருந்து பாதுகாப்பு — தட்டச்சு தேவையில்லை",
-      welcomeUser: (n) => `வணக்கம் ${n} — உங்கள் தனிப்பட்ட மருந்து மையம்`,
-      welcomeSub: "இங்கிருந்தே மருந்துச் சீட்டைப் புகைப்படம் எடுக்கவும் அல்லது AI மருத்துவரிடம் பேசவும்.",
-      guestBadge: "பயனர் கேஷ் செயல்பாட்டில்",
-      regBadge: (n) => `தனிப்பயன்: ${n}`,
+      welcomeGuest: "உங்கள் மருந்து பாதுகாப்பு மையம்",
+      welcomeUser: (n) => `வணக்கம், ${n}`,
+      welcomeSub: "நேரடியாகப் பேசுங்கள் அல்லது புகைப்படம் எடுங்கள் — 3D மேடை தானாகப் புதுப்பிக்கப்படும்.",
+      guestBadge: "பயனர் நிலை · தானியங்கி",
+      regBadge: (n) => `தனிப்பயன் · ${n}`,
       photoCardTitle: "மருந்துச் சீட்டு புகைப்படம்",
-      photoTag: "படிக்கத் தேவையில்லை",
-      photoDesc: "புகைப்படம் எடுக்கவும் அல்லது பதிவேற்றவும் — உடனே பாதுகாப்பு சரிபார்க்கப்படும்.",
+      photoTag: "தட்டச்சு தேவையில்லை",
       takePhoto: "📷 புகைப்படம் எடு",
       uploadPhoto: "🖼️ பதிவேற்று",
+      snapCheck: "📸 எடுத்து சரிபார்",
+      cancelCam: "ரத்து",
+      camReady: "மருந்து அட்டையைக் காட்டி கிளிக் செய்யவும்.",
+      camScanning: "புகைப்படத்தைப் படிக்கிறது...",
       doctorCardTitle: "AI மருந்து மருத்துவர்",
-      doctorTag: "வீடியோ விருப்பத்தேர்வு",
-      doctorDesc: "எந்த இந்திய மாத்திரை பற்றியும் கேளுங்கள். நேரடி வீடியோ விருப்பத்தேர்வு.",
+      doctorTag: "நேரடி குரல்",
       talkDoctor: "🎙️ மருத்துவரிடம் பேசு",
+      listeningBtn: "🔴 கேட்கிறது… அனுப்பு",
       startVideo: "▶ நேரடி வீடியோ",
       speakMeds: "🎤 மருந்து சொல்",
       hearGuide: "🔊 வழிகாட்டி கேள்",
-      endCall: "⏹ நிறுத்து / முடி",
+      endCall: "⏹ நிறுத்து",
+      statusReady: "மருத்துவரிடம் பேசுங்கள் (எ.கா. \"நான் டோலோ மற்றும் வைட்டமின் மாத்திரை எடுக்கிறேன்\")",
+      statusListening: "கேட்கிறது… தெளிவாகப் பேசுங்கள்",
+      statusThinking: "பாதுகாப்பு சரிபார்ப்பு & 3D மேடை புதுப்பிப்பு…",
+      statusSpeaking: "மருத்துவர் பேசுகிறார்…",
+      statusNoSpeech: "தெளிவாகக் கேட்கவில்லை — மீண்டும் தட்டிப் பேசுங்கள்.",
+      askPh: "உங்கள் மாத்திரைகளைச் சொல்லுங்கள் (எ.கா. Dolo and vitamin tablets)…",
+      askBtn: "அனுப்பு",
       stageTitleGeneric: "🧊 3D மருந்து ஹோலோகிராம்",
-      stageTitlePersonal: (n) => `🧊 ${n} 3D ஹோலோகிராம்`,
+      stageTitlePersonal: (n) => `🧊 ${n} 3D மேடை`,
       modeUser: "👤 பயனர்",
       modeStudent: "🎓 மாணவர்",
-      userMetaGuest: "பயனர் கேஷ் · முந்தைய மாத்திரைகள் சேமிக்கப்படும்",
+      userMetaGuest: "உங்கள் மருந்துகள், குரல் & புகைப்படம் மூலம் தானியங்கி",
       userMetaReg: (n) => `${n} தனிப்பயன் · கேஷ் செயல்பாட்டில்`,
       studentMeta: "மாணவர் நிலை · ஒவ்வொரு அரட்டைக்கும் மீட்டமைப்பு",
       countLbl: (n) => `${n} மாத்திரைகள்`,
@@ -154,14 +194,11 @@
       riskSafe: "பாதுகாப்பு",
       riskDanger: "மோதல் எச்சரிக்கை",
       riskStudent: "விரைவு நிலை",
-      addPh: "மறந்த மாத்திரை சேர்க்க (எ.கா. Dolo 650)...",
-      addBtn: "+ சேர்",
-      resetBtn: "↺ மீட்டமை",
+      addPh: "மாத்திரை பெயர்…",
+      addBtn: "சேர்",
       hintDrag: "சுழற்ற இழுக்கவும் • மாத்திரையைத் தட்டவும்",
-      emptyUser: "மாத்திரை சேர்க்கவும் அல்லது புகைப்படம் எடுக்கவும் — சேமிக்கப்படும்",
-      emptyStudent: "மாணவர் சோதனை மேடை — ஒவ்வொரு அரட்டைக்கும் புதிதாகத் தொடங்கும்",
-      toggleVidHide: "🙈 வீடியோ மறை",
-      toggleVidShow: "🎥 நேரடி வீடியோ காட்டு",
+      emptyUser: "பேசுங்கள் அல்லது புகைப்படம் எடுங்கள் — மாத்திரைகள் தானாகத் தோன்றும்",
+      emptyStudent: "மாணவர் மேடை — ஒவ்வொரு அரட்டைக்கும் புதிதாகத் தொடங்கும்",
     },
   };
 
@@ -186,26 +223,48 @@
     );
   }
 
+  function saveVoiceProfile(name, userKey) {
+    if (!name) return;
+    try {
+      localStorage.setItem(
+        "rx_voice_profile_v1",
+        JSON.stringify({ name: name.trim(), userKey: sanitizeKey(userKey || `voice_${name}`) })
+      );
+    } catch (_) {}
+  }
+
   function getActiveIdentity() {
     let commUser = null;
     try {
       commUser = JSON.parse(localStorage.getItem("rx_comm_user") || "null");
     } catch (_) {}
 
+    const regName = (commUser && typeof commUser.name === "string" && commUser.name.trim()) || "";
+    if (regName) {
+      const suffix = commUser.contact ? `_${commUser.contact}` : "";
+      return {
+        registered: true,
+        displayName: regName,
+        userKey: sanitizeKey(`user_${regName}${suffix}`),
+      };
+    }
+
+    let voiceProf = null;
+    try {
+      voiceProf = JSON.parse(localStorage.getItem("rx_voice_profile_v1") || "null");
+    } catch (_) {}
+    if (voiceProf && voiceProf.name) {
+      return {
+        registered: true,
+        displayName: voiceProf.name,
+        userKey: sanitizeKey(voiceProf.userKey || `voice_${voiceProf.name}`),
+      };
+    }
+
     let lastPid = "";
     try {
       lastPid = (localStorage.getItem("rx_safety_last_patient_id_v1") || "").trim();
     } catch (_) {}
-
-    const name = (commUser && typeof commUser.name === "string" && commUser.name.trim()) || "";
-    if (name) {
-      const suffix = commUser.contact ? `_${commUser.contact}` : "";
-      return {
-        registered: true,
-        displayName: name,
-        userKey: sanitizeKey(`user_${name}${suffix}`),
-      };
-    }
     if (lastPid) {
       return {
         registered: true,
@@ -213,6 +272,7 @@
         userKey: sanitizeKey(`pid_${lastPid}`),
       };
     }
+
     let guestId = "";
     try {
       guestId = localStorage.getItem("rx_hub_guest_id_v1") || "";
@@ -254,17 +314,31 @@
     } catch (_) {}
   }
 
-  function readLocalCabinetNames() {
+  function readExistingUserMedicines() {
+    const names = [];
+    const seen = new Set();
+    const push = (val) => {
+      const s = String(val || "").trim();
+      if (!s || s.length < 2) return;
+      const k = s.toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      names.push(s);
+    };
+
     try {
       const raw = JSON.parse(localStorage.getItem("rx_safety_local_cabinet_v1") || "null");
       if (raw && Array.isArray(raw.active_meds)) {
-        return raw.active_meds
-          .map((m) => (typeof m === "string" ? m : m?.name || ""))
-          .map((s) => s.trim())
-          .filter(Boolean);
+        raw.active_meds.forEach((m) => push(typeof m === "string" ? m : m?.name));
       }
     } catch (_) {}
-    return [];
+
+    // Also inspect any already-rendered ongoing daily med tags in DOM
+    document.querySelectorAll("#ongoingMedsList .med-chip-name, #ongoingMedsList strong").forEach((el) => {
+      push(el.textContent);
+    });
+
+    return names;
   }
 
   // Hub State (default mode is ALWAYS "user")
@@ -274,12 +348,138 @@
     tablets: [],
     collisions: [],
     risk: "idle",
-    syncing: false,
-    videoCollapsed: false,
+    lastBrand: null,
+    isListening: false,
+    recognition: null,
+    silenceTimer: null,
+    pendingTranscript: "",
+    camStream: null,
+    ttsSeq: 0,
+    activeAudio: null,
   };
 
   // ===========================================================================
-  // 3D PILL COLLISION & HOLOGRAM ENGINE (Three.js + 2D Canvas fallback)
+  // LOW-LATENCY SENTENCE-1 PIPELINED TTS + IN-MEMORY LRU AUDIO CACHE
+  // ===========================================================================
+  const ttsBlobCache = new Map();
+
+  function stopHubAudio() {
+    hubState.ttsSeq += 1;
+    if (hubState.activeAudio) {
+      try {
+        hubState.activeAudio.pause();
+        hubState.activeAudio.src = "";
+      } catch (_) {}
+      hubState.activeAudio = null;
+    }
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {}
+    }
+  }
+
+  async function fetchTtsUrl(text, lang, timeoutMs = 1900) {
+    const key = `${lang}|${text.trim()}`;
+    if (ttsBlobCache.has(key)) return ttsBlobCache.get(key);
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await origFetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text.trim(), language: lang }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      if (ttsBlobCache.size >= 40) {
+        const oldestKey = ttsBlobCache.keys().next().value;
+        URL.revokeObjectURL(ttsBlobCache.get(oldestKey));
+        ttsBlobCache.delete(oldestKey);
+      }
+      ttsBlobCache.set(key, url);
+      return url;
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function playUrlAsync(url, seq) {
+    return new Promise((resolve) => {
+      if (seq !== hubState.ttsSeq) return resolve(false);
+      const audio = new Audio(url);
+      hubState.activeAudio = audio;
+      audio.onended = () => resolve(true);
+      audio.onerror = () => resolve(false);
+      audio.play().catch(() => resolve(false));
+    });
+  }
+
+  function speakBrowserFallback(text, lang, seq) {
+    return new Promise((resolve) => {
+      if (seq !== hubState.ttsSeq || !("speechSynthesis" in window)) return resolve();
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = LANG_LOCALE[lang] || "en-IN";
+        u.rate = 1.04;
+        u.onend = () => resolve();
+        u.onerror = () => resolve();
+        window.speechSynthesis.speak(u);
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  async function speakLowLatency(firstSentence, restText, fullFallback) {
+    stopHubAudio();
+    const seq = hubState.ttsSeq;
+    const lang = getLang();
+    const s1 = (firstSentence || fullFallback || "").trim();
+    const s2 = (restText || "").trim();
+    if (!s1) return;
+
+    setLiveStatus("speaking", t("statusSpeaking"));
+
+    // Fire Sentence 1 and Sentence 2 in parallel so Sentence 2 is already warm while Sentence 1 plays
+    const p1 = fetchTtsUrl(s1, lang, 1800);
+    const p2 = s2 ? fetchTtsUrl(s2, lang, 3200) : Promise.resolve(null);
+
+    const url1 = await p1;
+    if (seq !== hubState.ttsSeq) return;
+
+    if (url1) {
+      const ok1 = await playUrlAsync(url1, seq);
+      if (seq !== hubState.ttsSeq) return;
+      if (!ok1) await speakBrowserFallback(s1, lang, seq);
+    } else {
+      await speakBrowserFallback(s1, lang, seq);
+    }
+
+    if (s2 && seq === hubState.ttsSeq) {
+      const url2 = await p2;
+      if (seq !== hubState.ttsSeq) return;
+      if (url2) {
+        const ok2 = await playUrlAsync(url2, seq);
+        if (!ok2 && seq === hubState.ttsSeq) await speakBrowserFallback(s2, lang, seq);
+      } else {
+        await speakBrowserFallback(s2, lang, seq);
+      }
+    }
+
+    if (seq === hubState.ttsSeq) {
+      setLiveStatus("idle", t("statusReady"));
+    }
+  }
+
+  // ===========================================================================
+  // 3D PILL COLLISION & HOLOGRAM ENGINE (Three.js + 2D Canvas Fallback)
   // ===========================================================================
   const scene3d = {
     initialized: false,
@@ -294,7 +494,6 @@
     ringInner: null,
     coreMesh: null,
     pillMeshes: [],
-    arcCurves: [],
     rotY: 0.25,
     rotX: 0.22,
     dragging: false,
@@ -330,7 +529,7 @@
         ? "#fbbf24"
         : "#34d399";
 
-    ctx.fillStyle = "rgba(8, 15, 32, 0.88)";
+    ctx.fillStyle = "rgba(8, 15, 32, 0.9)";
     ctx.strokeStyle = border;
     ctx.lineWidth = 4;
     const r = 18;
@@ -349,13 +548,13 @@
     ctx.stroke();
 
     ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
+    ctx.font = "bold 28px -apple-system, system-ui, sans-serif";
     ctx.textAlign = "center";
     const cleanTitle = title.length > 18 ? `${title.slice(0, 17)}…` : title;
     ctx.fillText(cleanTitle, c.width / 2, 46);
 
     ctx.fillStyle = status === "danger" && mode === "user" ? "#fecaca" : "#94a3b8";
-    ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+    ctx.font = "600 18px -apple-system, system-ui, sans-serif";
     const cleanSub = sub.length > 26 ? `${sub.slice(0, 25)}…` : sub;
     ctx.fillText(cleanSub, c.width / 2, 78);
 
@@ -371,14 +570,14 @@
     const grp = new THREE.Group();
     const matMain = new THREE.MeshStandardMaterial({
       color: hexColor,
-      roughness: 0.25,
-      metalness: 0.15,
+      roughness: 0.24,
+      metalness: 0.16,
       emissive: hexColor,
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.24,
     });
     const matWhite = new THREE.MeshStandardMaterial({
       color: 0xf8fafc,
-      roughness: 0.3,
+      roughness: 0.28,
       metalness: 0.1,
     });
 
@@ -399,7 +598,6 @@
       neck.position.y = 0.46;
       grp.add(body, neck);
     } else {
-      // Classic beveled tablet disc
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.2, 24), matMain);
       const score = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.22, 0.05), matWhite);
       grp.add(disc, score);
@@ -413,7 +611,7 @@
     scene3d.initialized = true;
 
     const w = container.clientWidth || 360;
-    const h = container.clientHeight || 192;
+    const h = container.clientHeight || 204;
 
     if (window.THREE) {
       try {
@@ -428,8 +626,8 @@
         camera.position.set(0, 1.55, 6.2);
         camera.lookAt(0, 0.15, 0);
 
-        scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-        const keyLight = new THREE.DirectionalLight(0x93c5fd, 1.15);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.88));
+        const keyLight = new THREE.DirectionalLight(0x93c5fd, 1.18);
         keyLight.position.set(4, 7, 5);
         scene.add(keyLight);
         const rimLight = new THREE.PointLight(0x38bdf8, 1.0, 20);
@@ -439,7 +637,6 @@
         const pivot = new THREE.Group();
         scene.add(pivot);
 
-        // Hologram projector base rings
         const ringOuter = new THREE.Mesh(
           new THREE.RingGeometry(2.1, 2.22, 48),
           new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
@@ -519,14 +716,13 @@
           }
         });
 
-        const onResize = () => {
+        window.addEventListener("resize", () => {
           const nw = container.clientWidth || 360;
-          const nh = container.clientHeight || 192;
+          const nh = container.clientHeight || 204;
           camera.aspect = nw / nh;
           camera.updateProjectionMatrix();
           renderer.setSize(nw, nh);
-        };
-        window.addEventListener("resize", onResize);
+        });
 
         (function animate() {
           requestAnimationFrame(animate);
@@ -542,7 +738,7 @@
           scene3d.pillMeshes.forEach((holder, idx) => {
             holder.position.y = holder.userData.baseY + Math.sin(scene3d.pulseT * 1.4 + idx * 1.1) * 0.11;
             if (holder.userData.tablet?.status === "danger" && hubState.mode === "user") {
-              const s = 1 + Math.sin(scene3d.pulseT * 4 + idx) * 0.08;
+              const s = 1 + Math.sin(scene3d.pulseT * 4.2 + idx) * 0.085;
               holder.scale.set(s, s, s);
             } else {
               holder.scale.set(1, 1, 1);
@@ -557,7 +753,6 @@
       }
     }
 
-    // Graceful 2D Canvas hologram fallback if WebGL is unavailable
     const c = document.createElement("canvas");
     c.width = w * 2;
     c.height = h * 2;
@@ -580,7 +775,6 @@
     const cx = c.width / 2;
     const cy = c.height / 2 + 12;
 
-    // Hologram ellipse
     ctx.strokeStyle = hubState.risk === "danger" ? "rgba(239,68,68,0.65)" : "rgba(56,189,248,0.55)";
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -590,7 +784,7 @@
     const items = hubState.tablets;
     if (!items.length) {
       ctx.fillStyle = "#94a3b8";
-      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.font = "bold 20px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(hubState.mode === "student" ? t("emptyStudent") : t("emptyUser"), cx, cy);
       return;
@@ -612,7 +806,7 @@
         const pa = pts.find((p) => p.it.name === col.a);
         const pb = pts.find((p) => p.it.name === col.b);
         if (pa && pb) {
-          ctx.strokeStyle = "rgba(239,68,68,0.85)";
+          ctx.strokeStyle = "rgba(239,68,68,0.88)";
           ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.moveTo(pa.x, pa.y);
@@ -623,13 +817,12 @@
     }
 
     pts.forEach((p) => {
-      const color =
+      ctx.fillStyle =
         hubState.mode === "student"
           ? "#a78bfa"
           : p.it.status === "danger"
           ? "#ef4444"
           : "#10b981";
-      ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
       ctx.fill();
@@ -651,7 +844,6 @@
     const items = hubState.tablets;
     const n = items.length;
 
-    // Color hologram core by mode & risk
     const ringColor =
       hubState.mode === "student"
         ? 0x8b5cf6
@@ -665,9 +857,8 @@
     coreMesh.material.emissive.setHex(ringColor);
     coreMesh.visible = n === 0;
 
-    // Dynamically adjust orbit radius & camera distance for N tablets
     const radius = n <= 1 ? 0 : Math.min(2.65, 1.35 + n * 0.22);
-    const camZ = n <= 2 ? 5.6 : Math.min(8.6, 5.4 + n * 0.34);
+    const camZ = n <= 2 ? 5.5 : Math.min(8.6, 5.3 + n * 0.35);
     camera.position.set(0, 1.55 + Math.min(0.6, n * 0.05), camZ);
     camera.lookAt(0, 0.15, 0);
 
@@ -694,7 +885,7 @@
           ? (tab.ingredients || []).slice(0, 1).join(", ") || "Student test"
           : tab.status === "danger"
           ? "CLASH ALERT"
-          : (tab.ingredients || []).slice(0, 1).join(", ") || "Safe";
+          : (tab.ingredients || []).slice(0, 1).join(", ") || "Taking · Safe";
       const sprite = makeLabelSprite(tab.name, subText, tab.status, hubState.mode);
       sprite.position.set(0, 0.92 * pillScale, 0);
       if (n > 5) sprite.scale.set(1.95, 0.63, 1);
@@ -705,7 +896,6 @@
       posByName[tab.name] = new THREE.Vector3(x, y, z);
     });
 
-    // Collision arcs ONLY in User mode (Student mode stays lightweight)
     if (hubState.mode === "user" && hubState.collisions.length) {
       hubState.collisions.forEach((col) => {
         const va = posByName[col.a];
@@ -727,70 +917,309 @@
       hubState.mode === "user" && tab.status === "danger" && tab.alert_reason
         ? `${tab.name}. Warning: ${tab.alert_reason}`
         : `${tab.name}. ${salts ? `Active salt: ${salts}.` : ""}`;
-    try {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(msg);
-        u.lang =
-          getLang() === "hi"
-            ? "hi-IN"
-            : getLang() === "te"
-            ? "te-IN"
-            : getLang() === "ta"
-            ? "ta-IN"
-            : "en-IN";
-        window.speechSynthesis.speak(u);
-      }
-    } catch (_) {}
+    speakLowLatency(msg, "", msg);
   }
 
   // ===========================================================================
-  // BACKEND SYNC (User Mode = persistent cache folder | Student Mode = stateless)
+  // AUTO-SYNC & DIRECT INLINE VOICE/PROMPT TURN
   // ===========================================================================
-  async function loadUserCacheFromServer() {
+  function setLiveStatus(stateKind, text, latencyMs = null) {
+    const dot = document.getElementById("rxhStatusDot");
+    const txt = document.getElementById("rxhStatusText");
+    const lat = document.getElementById("rxhLatencyTag");
+    if (dot) {
+      dot.classList.remove("listening", "speaking", "thinking");
+      if (stateKind && stateKind !== "idle") dot.classList.add(stateKind);
+    }
+    if (txt && text) txt.textContent = text;
+    if (lat) lat.textContent = latencyMs ? `${latencyMs} ms` : "";
+  }
+
+  function showConversationBubbles(userText, docText, isDanger = false) {
+    const ub = document.getElementById("rxhUserBubble");
+    const db = document.getElementById("rxhDocBubble");
+    if (ub) {
+      if (userText) {
+        ub.textContent = userText;
+        ub.classList.remove("hidden");
+      } else {
+        ub.classList.add("hidden");
+      }
+    }
+    if (db) {
+      if (docText) {
+        db.textContent = docText;
+        db.classList.toggle("danger", Boolean(isDanger));
+        db.classList.remove("hidden");
+      } else {
+        db.classList.add("hidden");
+      }
+    }
+  }
+
+  async function submitDirectTurn(question, { speakReply = true } = {}) {
+    const q = (question || "").trim();
+    if (!q) return;
+
+    stopHubAudio();
     hubState.identity = getActiveIdentity();
-    if (hubState.mode !== "user") {
+    showConversationBubbles(q, null);
+    setLiveStatus("thinking", t("statusThinking"));
+
+    try {
+      const res = await origFetch("/api/hub/voice-turn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_key: hubState.identity.userKey,
+          mode: hubState.mode,
+          display_name: hubState.mode === "user" ? hubState.identity.displayName : null,
+          question: q,
+          language: getLang(),
+          last_brand: hubState.lastBrand,
+          reset: hubState.mode === "student",
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      // Voice personalization: if the user introduced their name by voice/prompt, persist it immediately
+      if (hubState.mode === "user" && data.detected_name) {
+        saveVoiceProfile(data.detected_name, data.user_key);
+        hubState.identity = getActiveIdentity();
+      }
+
+      hubState.tablets = data.tablets || [];
+      hubState.collisions = hubState.mode === "user" ? data.collisions || [] : [];
+      hubState.risk = hubState.mode === "user" ? data.risk || "idle" : "idle";
+      if (data.last_brand) hubState.lastBrand = data.last_brand;
+
+      if (hubState.mode === "user") {
+        writeLocalCache(data.user_key || hubState.identity.userKey, data);
+      }
+
       renderHubUI();
+      showConversationBubbles(q, data.reply, hubState.mode === "user" && hubState.risk === "danger");
+      setLiveStatus("idle", t("statusReady"), data.latency_ms);
+
+      if (speakReply && data.reply) {
+        speakLowLatency(data.first_sentence, data.rest_text, data.reply);
+      }
+    } catch (_) {
+      setLiveStatus("idle", t("statusReady"));
+    }
+  }
+
+  function stopDirectListening(sendPending = false) {
+    clearTimeout(hubState.silenceTimer);
+    hubState.silenceTimer = null;
+    const textToSend = sendPending ? hubState.pendingTranscript.trim() : "";
+    hubState.pendingTranscript = "";
+    hubState.isListening = false;
+
+    if (hubState.recognition) {
+      try {
+        hubState.recognition.onend = null;
+        hubState.recognition.stop();
+      } catch (_) {}
+      hubState.recognition = null;
+    }
+
+    const btn = document.getElementById("rxhTalkDocBtn");
+    if (btn) {
+      btn.classList.remove("listening");
+      btn.textContent = t("talkDoctor");
+    }
+
+    if (textToSend) {
+      submitDirectTurn(textToSend, { speakReply: true });
+    } else {
+      setLiveStatus("idle", t("statusReady"));
+    }
+  }
+
+  function toggleDirectVoiceDoctor() {
+    if (hubState.isListening) {
+      stopDirectListening(true);
       return;
     }
 
-    const { userKey, displayName } = hubState.identity;
-    const localSaved = readLocalCache(userKey);
-    if (localSaved && localSaved.tablets?.length) {
-      hubState.tablets = localSaved.tablets;
-      hubState.collisions = localSaved.collisions || [];
-      hubState.risk = localSaved.risk || "idle";
+    stopHubAudio();
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      // Graceful fallback if browser lacks Web Speech API: focus inline ask box
+      const inp = document.getElementById("rxhAskInput");
+      if (inp) {
+        inp.focus();
+        setLiveStatus("idle", t("askPh"));
+      }
+      return;
+    }
+
+    // In Student mode, starting a new voice turn resets cleanly
+    if (hubState.mode === "student") {
+      hubState.tablets = [];
+      hubState.collisions = [];
+      hubState.risk = "idle";
       renderHubUI();
     }
 
-    try {
-      const res = await origFetch(`/api/user-pill-cache/${encodeURIComponent(userKey)}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.tablets && data.tablets.length) {
-          hubState.tablets = data.tablets;
-          hubState.collisions = data.collisions || [];
-          hubState.risk = data.risk || "idle";
-          writeLocalCache(userKey, data);
-          renderHubUI();
-          return;
+    const rec = new SpeechRec();
+    rec.lang = LANG_LOCALE[getLang()] || "en-IN";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    hubState.recognition = rec;
+    hubState.isListening = true;
+    hubState.pendingTranscript = "";
+
+    const btn = document.getElementById("rxhTalkDocBtn");
+    if (btn) {
+      btn.classList.add("listening");
+      btn.textContent = t("listeningBtn");
+    }
+    setLiveStatus("listening", t("statusListening"));
+
+    const bumpSilenceSubmit = () => {
+      clearTimeout(hubState.silenceTimer);
+      hubState.silenceTimer = setTimeout(() => {
+        if (hubState.isListening && hubState.pendingTranscript.trim()) {
+          stopDirectListening(true);
+        }
+      }, 1150);
+    };
+
+    rec.onresult = (event) => {
+      let full = "";
+      let hasFinal = false;
+      for (let i = 0; i < event.results.length; i++) {
+        full += event.results[i][0].transcript;
+        if (event.results[i].isFinal) hasFinal = true;
+      }
+      hubState.pendingTranscript = full.trim();
+      if (hubState.pendingTranscript) {
+        showConversationBubbles(hubState.pendingTranscript, null);
+        bumpSilenceSubmit();
+        if (hasFinal) {
+          clearTimeout(hubState.silenceTimer);
+          hubState.silenceTimer = setTimeout(() => {
+            if (hubState.isListening && hubState.pendingTranscript.trim()) {
+              stopDirectListening(true);
+            }
+          }, 750);
         }
       }
-    } catch (_) {}
+    };
 
-    // If server cache folder was cold (e.g. after Render restart), re-seed from localStorage or local cabinet
-    const seedNames =
-      localSaved && localSaved.tablets?.length
-        ? localSaved.tablets.map((x) => x.name)
-        : readLocalCabinetNames();
+    rec.onerror = () => {
+      stopDirectListening(false);
+      setLiveStatus("idle", t("statusNoSpeech"));
+    };
 
-    if (seedNames.length) {
-      await syncStageTablets({ tablets: seedNames, source: "hydrate", reset: false });
-    } else {
-      renderHubUI();
+    rec.onend = () => {
+      if (hubState.isListening) {
+        const pending = hubState.pendingTranscript.trim();
+        stopDirectListening(Boolean(pending));
+        if (!pending) setLiveStatus("idle", t("statusNoSpeech"));
+      }
+    };
+
+    try {
+      rec.start();
+    } catch (_) {
+      stopDirectListening(false);
     }
   }
 
+  // ===========================================================================
+  // DIRECT INLINE CAMERA CAPTURE (Instant Permission -> Feeds Existing OCR Flow)
+  // ===========================================================================
+  function closeInlineCamera() {
+    if (hubState.camStream) {
+      hubState.camStream.getTracks().forEach((tr) => tr.stop());
+      hubState.camStream = null;
+    }
+    const panel = document.getElementById("rxhInlineCam");
+    const vid = document.getElementById("rxhCamVideo");
+    if (vid) vid.srcObject = null;
+    if (panel) panel.classList.add("hidden");
+  }
+
+  function pipeFileIntoExistingOcr(file) {
+    const fileInput = document.getElementById("fileInput");
+    if (!fileInput || !file) return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      fileInput.files = dt.files;
+      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+      setLiveStatus("thinking", t("camScanning"));
+    } catch (_) {
+      fileInput.click();
+    }
+  }
+
+  async function startDirectCamera() {
+    const panel = document.getElementById("rxhInlineCam");
+    const vid = document.getElementById("rxhCamVideo");
+    if (!panel || !vid) return;
+
+    if (hubState.camStream) {
+      closeInlineCamera();
+      return;
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        hubState.camStream = stream;
+        vid.srcObject = stream;
+        panel.classList.remove("hidden");
+        await vid.play().catch(() => {});
+        setLiveStatus("idle", t("camReady"));
+        return;
+      } catch (_) {
+        // Permission denied or no desktop webcam -> fall back cleanly to native mobile camera file picker
+      }
+    }
+
+    const nativeCam = document.getElementById("rxhNativeCamInput");
+    if (nativeCam) {
+      nativeCam.value = "";
+      nativeCam.click();
+    } else {
+      document.getElementById("fileInput")?.click();
+    }
+  }
+
+  function snapInlineCamera() {
+    const vid = document.getElementById("rxhCamVideo");
+    if (!vid || !vid.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = vid.videoWidth;
+    canvas.height = vid.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    closeInlineCamera();
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `prescription_${Date.now()}.jpg`, { type: "image/jpeg" });
+        pipeFileIntoExistingOcr(file);
+      },
+      "image/jpeg",
+      0.9
+    );
+  }
+
+  // ===========================================================================
+  // USER CACHE HYDRATION & SYNC (Auto-Populates Existing User Meds on Load!)
+  // ===========================================================================
   async function syncStageTablets({ tablets = [], text = null, source = "manual", reset = false } = {}) {
     hubState.identity = getActiveIdentity();
     const { userKey, displayName } = hubState.identity;
@@ -811,17 +1240,62 @@
       });
       if (!res.ok) return;
       const data = await res.json();
-
-      // In student mode, if a chat had no tablet mentions and was an off-topic/greeting turn, keep clean reset if requested
       hubState.tablets = data.tablets || [];
       hubState.collisions = mode === "user" ? data.collisions || [] : [];
       hubState.risk = mode === "user" ? data.risk || "idle" : "idle";
-
-      if (mode === "user") {
-        writeLocalCache(userKey, data);
-      }
+      if (mode === "user") writeLocalCache(userKey, data);
       renderHubUI();
     } catch (_) {
+      renderHubUI();
+    }
+  }
+
+  async function loadUserCacheFromServer() {
+    hubState.identity = getActiveIdentity();
+    if (hubState.mode !== "user") {
+      renderHubUI();
+      return;
+    }
+
+    const { userKey } = hubState.identity;
+    const localSaved = readLocalCache(userKey);
+    const existingCabinet = readExistingUserMedicines();
+
+    if (localSaved && localSaved.tablets?.length) {
+      hubState.tablets = localSaved.tablets;
+      hubState.collisions = localSaved.collisions || [];
+      hubState.risk = localSaved.risk || "idle";
+      renderHubUI();
+    }
+
+    let serverTablets = [];
+    try {
+      const res = await origFetch(`/api/user-pill-cache/${encodeURIComponent(userKey)}`);
+      if (res.ok) {
+        const data = await res.json();
+        serverTablets = data.tablets || [];
+        if (serverTablets.length) {
+          hubState.tablets = serverTablets;
+          hubState.collisions = data.collisions || [];
+          hubState.risk = data.risk || "idle";
+          writeLocalCache(userKey, data);
+          renderHubUI();
+        }
+      }
+    } catch (_) {}
+
+    // Always auto-incorporate user's saved daily medicines so 3D hologram is immediately alive on first glance
+    const existingLower = new Set((hubState.tablets || []).map((x) => x.name.toLowerCase()));
+    const missingFromCabinet = existingCabinet.filter((n) => !existingLower.has(n.toLowerCase()));
+    const coldSeed =
+      !serverTablets.length && localSaved && localSaved.tablets?.length
+        ? localSaved.tablets.map((x) => x.name)
+        : [];
+    const toSync = [...new Set([...coldSeed, ...missingFromCabinet])];
+
+    if (toSync.length) {
+      await syncStageTablets({ tablets: toSync, source: "auto-hydrate", reset: false });
+    } else {
       renderHubUI();
     }
   }
@@ -874,7 +1348,6 @@
     if (newMode !== "user" && newMode !== "student") return;
     hubState.mode = newMode;
     if (newMode === "student") {
-      // Student mode: instant stateless reset, no cache read/write
       hubState.tablets = [];
       hubState.collisions = [];
       hubState.risk = "idle";
@@ -884,134 +1357,32 @@
     }
   }
 
-  // ===========================================================================
-  // UI MOUNTING & ACTION WIRING (Zero Breaking Changes to Existing Components)
-  // ===========================================================================
-  function findSimliOpenButton() {
-    const candidates = Array.from(document.querySelectorAll("#rxuBar button, button"));
-    return (
+  function openOptionalSimliVideo() {
+    const btn =
       document.getElementById("rxuOpenSimli") ||
       document.getElementById("rxuLiveDocBtn") ||
-      candidates.find((b) => /live ai doctor|लाइव ai डॉक्टर|లైవ్ ai డాక్టర్|நேரடி ai/i.test(b.textContent || ""))
-    );
-  }
-
-  function openDoctorDrawer({ startVideo = false } = {}) {
-    const btn = findSimliOpenButton();
-    const drawer =
-      document.getElementById("rxuSimDrawer") ||
-      document.getElementById("rxuSimPanel") ||
-      document.querySelector("[id*='Sim'][class*='open'], [id*='rxuSim']");
-
-    // In student mode, opening a fresh doctor chat resets the 3D stage cleanly
-    if (hubState.mode === "student") {
-      hubState.tablets = [];
-      hubState.collisions = [];
-      renderHubUI();
-    }
-
-    if (btn && (!drawer || drawer.classList.contains("hidden") || drawer.style.display === "none")) {
-      btn.click();
-    }
+      Array.from(document.querySelectorAll("#rxuBar button, button")).find((b) =>
+        /live ai doctor|लाइव ai डॉक्टर|లైవ్ ai డాక్టర్|நேரடி ai/i.test(b.textContent || "")
+      );
+    if (btn) btn.click();
     setTimeout(() => {
-      enhanceSimliDrawerControls();
-      const target = startVideo
-        ? document.getElementById("rxuSimStart")
-        : document.getElementById("rxuSimMic");
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "center" });
-        if (startVideo) target.click();
+      const startBtn = document.getElementById("rxuSimStart");
+      if (startBtn) {
+        startBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+        startBtn.click();
       }
     }, 180);
   }
 
-  function enhanceSimliDrawerControls() {
-    const startBtn = document.getElementById("rxuSimStart");
-    const endBtn = document.getElementById("rxuSimEnd");
-    const micBtn = document.getElementById("rxuSimMic");
-    if (!startBtn && !micBtn) return;
-
-    // Visual hierarchy: Start Live Video & Talk to Doctor highlighted; End Call secondary
-    if (endBtn) {
-      endBtn.style.opacity = "0.85";
-      endBtn.style.fontWeight = "600";
-    }
-    if (micBtn) {
-      micBtn.style.boxShadow = "0 4px 14px rgba(37, 99, 235, 0.28)";
-    }
-
-    // Bind student-mode reset when closing or ending call
-    if (endBtn && !endBtn.dataset.rxhBound) {
-      endBtn.dataset.rxhBound = "1";
-      endBtn.addEventListener("click", () => {
-        if (hubState.mode === "student") {
-          hubState.tablets = [];
-          hubState.collisions = [];
-          renderHubUI();
-        }
-      });
-    }
-
-    // Add optional Video collapse toggle + Photo Capture shortcut inside Simli drawer once
-    const drawer = (startBtn || micBtn).closest("div[id], section") || (startBtn || micBtn).parentElement;
-    if (drawer && !drawer.querySelector("#rxhSimliOptBar")) {
-      const bar = document.createElement("div");
-      bar.id = "rxhSimliOptBar";
-      bar.className = "rxh-simli-opt-bar";
-
-      const photoShortcut = document.createElement("button");
-      photoShortcut.type = "button";
-      photoShortcut.className = "rxh-simli-photo-btn";
-      photoShortcut.textContent = `${t("takePhoto")} / ${t("uploadPhoto")}`;
-      photoShortcut.addEventListener("click", () => triggerPhotoCapture());
-
-      const vidToggle = document.createElement("button");
-      vidToggle.type = "button";
-      vidToggle.id = "rxhVidToggleBtn";
-      vidToggle.className = "rxh-simli-vidtoggle";
-      vidToggle.textContent = hubState.videoCollapsed ? t("toggleVidShow") : t("toggleVidHide");
-      vidToggle.addEventListener("click", () => {
-        hubState.videoCollapsed = !hubState.videoCollapsed;
-        drawer.classList.toggle("rxh-simli-video-collapsed", hubState.videoCollapsed);
-        vidToggle.textContent = hubState.videoCollapsed ? t("toggleVidShow") : t("toggleVidHide");
-      });
-
-      bar.append(photoShortcut, vidToggle);
-      (startBtn || micBtn).parentElement?.appendChild(bar);
-    }
-  }
-
-  function triggerPhotoCapture() {
-    const camBtn = document.getElementById("openCameraBtn");
-    const dropZone = document.getElementById("dropZone");
-    if (camBtn) {
-      camBtn.click();
-      setTimeout(() => {
-        const panel = document.getElementById("cameraPanel");
-        (panel && !panel.classList.contains("hidden") ? panel : dropZone)?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      }, 120);
-    } else {
-      document.getElementById("fileInput")?.click();
-    }
-  }
-
-  function triggerPhotoUpload() {
-    const fileInput = document.getElementById("fileInput");
-    if (fileInput) {
-      fileInput.click();
-    }
-  }
-
-  function triggerEndOrStop() {
+  function triggerEndAll() {
+    stopDirectListening(false);
+    stopHubAudio();
+    closeInlineCamera();
     const endBtn = document.getElementById("rxuSimEnd");
     if (endBtn && !endBtn.disabled) {
       try { endBtn.click(); } catch (_) {}
     }
-    const stopBtns = ["stopGlobalAudioBtn", "stopAloudBtn"];
-    stopBtns.forEach((id) => {
+    ["stopGlobalAudioBtn", "stopAloudBtn"].forEach((id) => {
       const b = document.getElementById(id);
       if (b && !b.classList.contains("hidden")) {
         try { b.click(); } catch (_) {}
@@ -1023,11 +1394,11 @@
     if (topStop) {
       try { topStop.click(); } catch (_) {}
     }
-    if ("speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch (_) {}
-    }
   }
 
+  // ===========================================================================
+  // MOUNT & RENDER UI
+  // ===========================================================================
   function mountHub() {
     if (document.getElementById("rxHubRoot")) return;
     const mainEl = document.querySelector("main.container") || document.querySelector("main");
@@ -1047,29 +1418,54 @@
         </div>
 
         <div class="rxh-primary-grid">
-          <div class="rxh-cta-box rxh-cta-photo">
-            <div class="rxh-cta-head">
-              <span id="rxhPhotoTitle" class="rxh-cta-label"></span>
-              <span id="rxhPhotoTag" class="rxh-cta-tag"></span>
+          <div class="rxh-action-tile rxh-tile-photo">
+            <div class="rxh-tile-head">
+              <span id="rxhPhotoTitle" class="rxh-tile-title"></span>
+              <span id="rxhPhotoTag" class="rxh-tile-tag"></span>
             </div>
-            <p id="rxhPhotoDesc" class="rxh-cta-desc"></p>
-            <div class="rxh-cta-btns">
+            <div class="rxh-tile-btns">
               <button id="rxhTakePhotoBtn" type="button" class="rxh-btn-hero rxh-btn-photo-main"></button>
               <button id="rxhUploadPhotoBtn" type="button" class="rxh-btn-hero rxh-btn-upload-alt"></button>
+              <input id="rxhNativeCamInput" type="file" accept="image/*" capture="environment" hidden />
             </div>
           </div>
 
-          <div class="rxh-cta-box rxh-cta-doctor">
-            <div class="rxh-cta-head">
-              <span id="rxhDoctorTitle" class="rxh-cta-label"></span>
-              <span id="rxhDoctorTag" class="rxh-cta-tag"></span>
+          <div class="rxh-action-tile rxh-tile-doctor">
+            <div class="rxh-tile-head">
+              <span id="rxhDoctorTitle" class="rxh-tile-title"></span>
+              <span id="rxhDoctorTag" class="rxh-tile-tag"></span>
             </div>
-            <p id="rxhDoctorDesc" class="rxh-cta-desc"></p>
-            <div class="rxh-cta-btns">
+            <div class="rxh-tile-btns">
               <button id="rxhTalkDocBtn" type="button" class="rxh-btn-hero rxh-btn-doctor-main"></button>
               <button id="rxhStartVideoBtn" type="button" class="rxh-btn-hero rxh-btn-video-opt"></button>
             </div>
           </div>
+        </div>
+
+        <div id="rxhInlineCam" class="rxh-inline-cam hidden">
+          <video id="rxhCamVideo" class="rxh-cam-video" autoplay playsinline muted></video>
+          <div class="rxh-cam-bar">
+            <button id="rxhCamSnapBtn" type="button" class="rxh-cam-snap"></button>
+            <button id="rxhCamCancelBtn" type="button" class="rxh-cam-cancel"></button>
+          </div>
+        </div>
+
+        <div class="rxh-convo-card">
+          <div class="rxh-live-bar">
+            <div class="rxh-wave-wrap">
+              <span id="rxhStatusDot" class="rxh-dot"></span>
+              <span id="rxhStatusText"></span>
+            </div>
+            <span id="rxhLatencyTag" class="rxh-latency-tag"></span>
+          </div>
+          <div class="rxh-transcript-box">
+            <div id="rxhUserBubble" class="rxh-bubble rxh-bubble-user hidden"></div>
+            <div id="rxhDocBubble" class="rxh-bubble rxh-bubble-doc hidden"></div>
+          </div>
+          <form id="rxhAskForm" class="rxh-ask-form">
+            <input id="rxhAskInput" class="rxh-ask-input" type="text" autocomplete="off" />
+            <button id="rxhAskSend" type="submit" class="rxh-ask-send"></button>
+          </form>
         </div>
 
         <div class="rxh-secondary-row">
@@ -1107,17 +1503,21 @@
         <div id="rxhAlertStrip" class="rxh-alert-strip hidden"></div>
 
         <div class="rxh-stage-foot">
-          <div id="rxhChips" class="rxh-chips"></div>
-          <form id="rxhAddForm" class="rxh-add-row">
+          <div class="rxh-foot-top">
+            <div id="rxhChips" class="rxh-chips"></div>
+            <div class="rxh-mini-actions">
+              <button id="rxhToggleAddBtn" type="button" class="rxh-icon-btn" title="Add tablet manually">+</button>
+              <button id="rxhResetBtn" type="button" class="rxh-icon-btn" title="Reset stage">↺</button>
+            </div>
+          </div>
+          <form id="rxhAddForm" class="rxh-add-row hidden">
             <input id="rxhAddInput" class="rxh-add-input" type="text" autocomplete="off" />
             <button id="rxhAddBtn" type="submit" class="rxh-add-btn"></button>
-            <button id="rxhResetBtn" type="button" class="rxh-reset-btn"></button>
           </form>
         </div>
       </aside>
     `;
 
-    // Place right below #rxuBar if already mounted, else at very top of <main>
     const rxuBar = document.getElementById("rxuBar");
     if (rxuBar && rxuBar.parentElement === mainEl) {
       rxuBar.insertAdjacentElement("afterend", hub);
@@ -1125,11 +1525,30 @@
       mainEl.prepend(hub);
     }
 
-    // Wire Primary & Secondary Actions
-    document.getElementById("rxhTakePhotoBtn").addEventListener("click", triggerPhotoCapture);
-    document.getElementById("rxhUploadPhotoBtn").addEventListener("click", triggerPhotoUpload);
-    document.getElementById("rxhTalkDocBtn").addEventListener("click", () => openDoctorDrawer({ startVideo: false }));
-    document.getElementById("rxhStartVideoBtn").addEventListener("click", () => openDoctorDrawer({ startVideo: true }));
+    // Wire Direct Actions (Zero Popup)
+    document.getElementById("rxhTakePhotoBtn").addEventListener("click", startDirectCamera);
+    document.getElementById("rxhCamSnapBtn").addEventListener("click", snapInlineCamera);
+    document.getElementById("rxhCamCancelBtn").addEventListener("click", closeInlineCamera);
+    document.getElementById("rxhNativeCamInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (f) pipeFileIntoExistingOcr(f);
+    });
+    document.getElementById("rxhUploadPhotoBtn").addEventListener("click", () => {
+      document.getElementById("fileInput")?.click();
+    });
+
+    document.getElementById("rxhTalkDocBtn").addEventListener("click", toggleDirectVoiceDoctor);
+    document.getElementById("rxhStartVideoBtn").addEventListener("click", openOptionalSimliVideo);
+
+    document.getElementById("rxhAskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("rxhAskInput");
+      const val = (inp.value || "").trim();
+      if (!val) return;
+      inp.value = "";
+      submitDirectTurn(val, { speakReply: true });
+    });
+
     document.getElementById("rxhSpeakMedsBtn").addEventListener("click", () => {
       const vBtn = document.getElementById("voiceInputBtn");
       if (vBtn) {
@@ -1140,13 +1559,18 @@
     document.getElementById("rxhHearGuideBtn").addEventListener("click", () => {
       document.getElementById("hearGuideBtn")?.click();
     });
-    document.getElementById("rxhEndBtn").addEventListener("click", triggerEndOrStop);
+    document.getElementById("rxhEndBtn").addEventListener("click", triggerEndAll);
 
-    // Wire Mode Toggle
     document.getElementById("rxhModeUser").addEventListener("click", () => switchMode("user"));
     document.getElementById("rxhModeStudent").addEventListener("click", () => switchMode("student"));
 
-    // Wire Quick Tablet Add & Reset
+    document.getElementById("rxhToggleAddBtn").addEventListener("click", () => {
+      const form = document.getElementById("rxhAddForm");
+      form.classList.toggle("hidden");
+      if (!form.classList.contains("hidden")) document.getElementById("rxhAddInput")?.focus();
+    });
+    document.getElementById("rxhResetBtn").addEventListener("click", resetStage);
+
     document.getElementById("rxhAddForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const inp = document.getElementById("rxhAddInput");
@@ -1155,21 +1579,19 @@
       const parts = raw.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
       inp.value = "";
       if (hubState.mode === "student") {
-        // In student mode, add to current active test session without caching to disk
         const existingNames = hubState.tablets.map((x) => x.name);
         await syncStageTablets({ tablets: [...existingNames, ...parts], source: "student-input", reset: true });
       } else {
         await syncStageTablets({ tablets: parts, source: "user-input", reset: false });
       }
     });
-    document.getElementById("rxhResetBtn").addEventListener("click", resetStage);
 
-    // Initialize Three.js Canvas
     const canvasWrap = document.getElementById("rxhCanvasWrap");
     const hintNode = canvasWrap.querySelector(".rxh-canvas-hint");
     initStage3D(canvasWrap);
     if (hintNode) canvasWrap.appendChild(hintNode);
 
+    setLiveStatus("idle", t("statusReady"));
     renderHubUI();
     loadUserCacheFromServer();
   }
@@ -1198,15 +1620,19 @@
 
     setText("rxhPhotoTitle", t("photoCardTitle"));
     setText("rxhPhotoTag", t("photoTag"));
-    setText("rxhPhotoDesc", t("photoDesc"));
     setText("rxhTakePhotoBtn", t("takePhoto"));
     setText("rxhUploadPhotoBtn", t("uploadPhoto"));
+    setText("rxhCamSnapBtn", t("snapCheck"));
+    setText("rxhCamCancelBtn", t("cancelCam"));
 
     setText("rxhDoctorTitle", t("doctorCardTitle"));
     setText("rxhDoctorTag", t("doctorTag"));
-    setText("rxhDoctorDesc", t("doctorDesc"));
-    setText("rxhTalkDocBtn", t("talkDoctor"));
+    setText("rxhTalkDocBtn", hubState.isListening ? t("listeningBtn") : t("talkDoctor"));
     setText("rxhStartVideoBtn", t("startVideo"));
+
+    const askInp = document.getElementById("rxhAskInput");
+    if (askInp) askInp.placeholder = t("askPh");
+    setText("rxhAskSend", t("askBtn"));
 
     setText("rxhSpeakMedsBtn", t("speakMeds"));
     setText("rxhHearGuideBtn", t("hearGuide"));
@@ -1251,9 +1677,7 @@
     const addInp = document.getElementById("rxhAddInput");
     if (addInp) addInp.placeholder = t("addPh");
     setText("rxhAddBtn", t("addBtn"));
-    setText("rxhResetBtn", t("resetBtn"));
 
-    // Alert strip (User mode collisions only)
     const alertStrip = document.getElementById("rxhAlertStrip");
     if (alertStrip) {
       if (isUser && hubState.collisions.length) {
@@ -1266,7 +1690,6 @@
       }
     }
 
-    // Dynamic N tablet chips
     const chipsEl = document.getElementById("rxhChips");
     if (chipsEl) {
       chipsEl.innerHTML = "";
@@ -1290,46 +1713,42 @@
   }
 
   // ===========================================================================
-  // NON-DESTRUCTIVE FETCH HOOKS (Auto-sync Chat, Photo OCR, & Registration)
+  // NON-DESTRUCTIVE HOOKS: Sync Photo OCR, Safety Checks, Simli Drawer & Registration
   // ===========================================================================
-  const origFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const url = typeof input === "string" ? input : input?.url || "";
     const resp = await origFetch(input, init);
 
     try {
-      // 1. Live AI Doctor Q&A -> Merge in User Mode | Reset per chat in Student Mode
+      // Optional Simli drawer Q&A -> also keeps right 3D Hologram in sync
       if (url.includes("/api/doctor/ask") && resp.ok) {
         let reqBody = {};
         if (init && typeof init.body === "string") {
           try { reqBody = JSON.parse(init.body); } catch (_) {}
         }
-        const clone = resp.clone();
-        clone.json().then((data) => {
+        resp.clone().json().then((data) => {
           if (!data || data.on_topic === false) return;
           const qText = (reqBody.question || "").trim();
           const lastBrand = (data.last_brand || "").trim();
-          const tabs = lastBrand ? [lastBrand] : [];
-          if (qText || tabs.length) {
+          if (qText || lastBrand) {
             syncStageTablets({
-              tablets: tabs,
+              tablets: lastBrand ? [lastBrand] : [],
               text: qText,
-              source: "doctor-chat",
+              source: "simli-chat",
               reset: hubState.mode === "student",
             });
           }
         }).catch(() => {});
       }
 
-      // 2. Prescription Photo OCR / Full Safety Check -> Sync extracted medicines onto 3D stage
+      // Photo OCR & Prescription Safety Check -> Auto-populate 3D Hologram
       if (
         (url.includes("/api/extract-prescription") ||
           url.includes("/api/analyze-prescription-image") ||
           url.includes("/api/analyze-and-explain")) &&
         resp.ok
       ) {
-        const clone = resp.clone();
-        clone.json().then((data) => {
+        resp.clone().json().then((data) => {
           const names = [];
           const pushItem = (x) => {
             const n = typeof x === "string" ? x : x?.name || x?.brand_name || x?.input_name || "";
@@ -1341,20 +1760,20 @@
           if (names.length) {
             syncStageTablets({
               tablets: names,
-              source: "prescription-check",
+              source: "photo-or-check",
               reset: hubState.mode === "student",
             });
+            setLiveStatus("idle", `${names.join(", ")} → 3D Stage`);
           }
         }).catch(() => {});
       }
 
-      // 3. Community Registration -> Immediately personalize hologram & load/create user cache
+      // Community Registration -> Personalize immediately & carry over current pills
       if (url.includes("/api/community/register") && resp.ok) {
         setTimeout(() => {
           const prevKey = hubState.identity.userKey;
           hubState.identity = getActiveIdentity();
           if (hubState.mode === "user" && hubState.identity.userKey !== prevKey) {
-            // Carry over any tablets already on stage into the newly registered personal cache
             const currentNames = hubState.tablets.map((x) => x.name);
             if (currentNames.length) {
               syncStageTablets({ tablets: currentNames, source: "register-carryover", reset: false });
@@ -1371,24 +1790,32 @@
     return resp;
   };
 
-  // Sync language changes cleanly
-  document.getElementById("languageSelect")?.addEventListener("change", () => {
-    renderHubUI();
-    const vt = document.getElementById("rxhVidToggleBtn");
-    if (vt) vt.textContent = hubState.videoCollapsed ? t("toggleVidShow") : t("toggleVidHide");
+  // Sync manual Step 1 medicine additions automatically into the 3D hologram
+  document.addEventListener("click", (e) => {
+    if (e.target?.closest?.("#addManualBtn")) {
+      const inp = document.getElementById("manualInput");
+      const val = (inp?.value || "").trim();
+      if (val) {
+        setTimeout(() => {
+          syncStageTablets({ tablets: [val], source: "step1-add", reset: hubState.mode === "student" });
+        }, 80);
+      }
+    }
   });
 
-  // Sync if user registers/logs in from another tab or modal
+  document.getElementById("languageSelect")?.addEventListener("change", () => {
+    if (!hubState.isListening) setLiveStatus("idle", t("statusReady"));
+    renderHubUI();
+  });
+
   window.addEventListener("storage", (e) => {
-    if (e.key === "rx_comm_user" || e.key === "rx_safety_last_patient_id_v1") {
+    if (e.key === "rx_comm_user" || e.key === "rx_safety_last_patient_id_v1" || e.key === "rx_voice_profile_v1") {
       loadUserCacheFromServer();
     }
   });
 
-  // Boot safely after persona-game.js & community-widget.js mount
   function boot() {
     mountHub();
-    // Ensure hub sits right under #rxuBar if persona-game.js mounted slightly later
     setTimeout(() => {
       const hub = document.getElementById("rxHubRoot");
       const rxuBar = document.getElementById("rxuBar");
@@ -1396,8 +1823,7 @@
       if (hub && rxuBar && mainEl && rxuBar.parentElement === mainEl) {
         rxuBar.insertAdjacentElement("afterend", hub);
       }
-      enhanceSimliDrawerControls();
-    }, 450);
+    }, 400);
   }
 
   if (document.readyState === "loading") {

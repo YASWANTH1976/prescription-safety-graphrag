@@ -1557,4 +1557,6 @@ _attach_user_pill_cache(
     extract_fn=globals().get("_doc_extract_brands"),
     canon_fn=globals().get("_doc_canon"),
     major_pairs=globals().get("_DOC_MAJOR_PAIRS"),
+    doctor_ask_fn=globals().get("doctor_ask"),
+    doctor_req_cls=globals().get("_DoctorAskReq"),
 )
