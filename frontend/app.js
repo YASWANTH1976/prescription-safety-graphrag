@@ -3009,7 +3009,7 @@ function _showGeoLangToast(lang, region) {
     border: "1px solid rgba(148,163,184,0.35)"
   });
   const msg = document.createElement("span");
-  msg.textContent = region ? `${langName} (${region})` : `${langName}`;
+  msg.textContent = langName;
   const enBtn = document.createElement("button");
   enBtn.type = "button";
   enBtn.textContent = "English";
