@@ -1544,3 +1544,7 @@ app.include_router(_community_router)
 
 from backend.voice_fastpath import attach_voice_fastpath as _attach_voice_fastpath
 _attach_voice_fastpath(app)
+
+# --- GEO_LANG_AUTO_DETECT ---
+from backend.geo_lang import attach_geo_language as _attach_geo_language
+_attach_geo_language(app)

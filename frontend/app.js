@@ -1197,6 +1197,7 @@ function renderPatientCabinet() {
 
 function applyLoadedProfileToUi(profile) {
   if (profile.language && UI_TRANSLATIONS[profile.language]) {
+    _userOrProfileLockedLang = true;
     languageSelect.value = profile.language;
     try {
       localStorage.setItem(STORAGE_KEYS.language, profile.language);
@@ -1592,11 +1593,19 @@ function applyUiLanguage() {
   }
 }
 
+let _isAutoLanguageSwitch = false;
+let _userOrProfileLockedLang = false;
+
 languageSelect.addEventListener("change", () => {
   stopSpeaking();
-  try {
-    localStorage.setItem(STORAGE_KEYS.language, languageSelect.value);
-  } catch (_) {}
+  if (!_isAutoLanguageSwitch) {
+    _userOrProfileLockedLang = true;
+    try {
+      localStorage.setItem(STORAGE_KEYS.language, languageSelect.value);
+    } catch (_) {}
+    const geoToast = document.getElementById("geoLangToast");
+    if (geoToast) geoToast.remove();
+  }
   applyUiLanguage();
   const hasAny =
     state.medicines.some((m) => m.name.trim()) || getActiveOngoingMeds().length > 0;
@@ -2967,6 +2976,7 @@ try {
   const savedLang = localStorage.getItem(STORAGE_KEYS.language);
   if (savedLang && UI_TRANSLATIONS[savedLang]) {
     languageSelect.value = savedLang;
+    _userOrProfileLockedLang = true;
   }
   const savedPid = localStorage.getItem(STORAGE_KEYS.lastPatientId);
   if (savedPid) {
@@ -2977,6 +2987,106 @@ try {
 applyUiLanguage();
 applyDevModeVisibility();
 renderHistoryBar();
+
+// --- GEO_LANG_AUTO_DETECT ---
+function _showGeoLangToast(lang, region) {
+  const existing = document.getElementById("geoLangToast");
+  if (existing) existing.remove();
+  const labels = {
+    te: "\u0C24\u0C46\u0C32\u0C41\u0C17\u0C41",
+    ta: "\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD",
+    hi: "\u0939\u093F\u0928\u094D\u0926\u0940",
+  };
+  const langName = labels[lang] || lang.toUpperCase();
+  const toast = document.createElement("div");
+  toast.id = "geoLangToast";
+  toast.setAttribute("role", "status");
+  Object.assign(toast.style, {
+    position: "fixed", bottom: "16px", left: "50%", transform: "translateX(-50%)",
+    zIndex: "9999", display: "flex", alignItems: "center", gap: "10px",
+    padding: "10px 14px", borderRadius: "999px", background: "#0f172a", color: "#f8fafc",
+    fontSize: "14px", boxShadow: "0 10px 25px rgba(0,0,0,0.3)", maxWidth: "92vw",
+    border: "1px solid rgba(148,163,184,0.35)"
+  });
+  const msg = document.createElement("span");
+  msg.textContent = region ? `${langName} (${region})` : `${langName}`;
+  const enBtn = document.createElement("button");
+  enBtn.type = "button";
+  enBtn.textContent = "English";
+  Object.assign(enBtn.style, {
+    background: "#38bdf8", color: "#0f172a", border: "none", borderRadius: "999px",
+    padding: "4px 10px", fontWeight: "700", cursor: "pointer", fontSize: "13px"
+  });
+  enBtn.addEventListener("click", () => {
+    languageSelect.value = "en";
+    languageSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    toast.remove();
+  });
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "\u2715";
+  closeBtn.setAttribute("aria-label", "Dismiss");
+  Object.assign(closeBtn.style, {
+    background: "transparent", color: "#cbd5e1", border: "none",
+    cursor: "pointer", fontSize: "14px", padding: "0 4px"
+  });
+  closeBtn.addEventListener("click", () => toast.remove());
+  toast.append(msg, enBtn, closeBtn);
+  document.body.appendChild(toast);
+  setTimeout(() => { if (toast.isConnected) toast.remove(); }, 12000);
+}
+
+function _applyAutoDetectedLanguage(lang, region) {
+  if (!lang || !UI_TRANSLATIONS[lang] || languageSelect.value === lang) return;
+  _isAutoLanguageSwitch = true;
+  try {
+    languageSelect.value = lang;
+    languageSelect.dispatchEvent(new Event("change", { bubbles: true }));
+  } finally {
+    _isAutoLanguageSwitch = false;
+  }
+  if (lang !== "en") _showGeoLangToast(lang, region);
+}
+
+(async function autoDetectRegionalLanguage() {
+  const params = new URLSearchParams(window.location.search);
+  const debugIp = params.get("debug_ip");
+  const debugRegion = params.get("debug_region");
+  const isDebug = Boolean(debugIp || debugRegion);
+  if (!isDebug && _userOrProfileLockedLang) return;
+  if (!isDebug && (window.location.hash || "").startsWith("#rx=")) return;
+
+  if (!isDebug) {
+    const browserLangs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages : [navigator.language];
+    for (const raw of browserLangs) {
+      const code = String(raw || "").toLowerCase().split("-")[0];
+      if (code && code !== "en" && UI_TRANSLATIONS[code]) {
+        _applyAutoDetectedLanguage(code, null);
+        return;
+      }
+    }
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const qs = new URLSearchParams();
+    if (debugIp) qs.set("debug_ip", debugIp);
+    if (debugRegion) qs.set("debug_region", debugRegion);
+    const url = qs.toString() ? `/api/detect-language?${qs}` : "/api/detect-language";
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!isDebug && _userOrProfileLockedLang) return;
+    if (data && data.lang && UI_TRANSLATIONS[data.lang]) {
+      _applyAutoDetectedLanguage(data.lang, data.region || null);
+    }
+  } catch (_) {
+  } finally {
+    clearTimeout(timer);
+  }
+})();
 
 // Auto-unlock profile if opened via a 1-Tap WhatsApp Magic Link or QR Card (#rx=...&k=...)
 (function handleMagicHashLogin() {
