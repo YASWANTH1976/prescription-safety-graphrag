@@ -1,0 +1,132 @@
+/* Focused Task Overview Bar (Eliminates Single-Page Clutter Without Breaking Any Feature) */
+.rxw-nav-shell {
+  position: sticky;
+  top: 8px;
+  z-index: 60;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+}
+
+.rxw-overview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rxw-overview-hint {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.rxw-all-toggle {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rxw-all-toggle.active {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.rxw-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rxw-tab {
+  appearance: none;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #1e293b;
+  border-radius: 14px;
+  padding: 9px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.rxw-tab:hover {
+  background: #ffffff;
+  border-color: #93c5fd;
+}
+
+.rxw-tab.active {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  border-color: #1e3a8a;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.24);
+}
+
+.rxw-tab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+}
+
+.rxw-tab-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.rxw-tab-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.rxw-tab.active .rxw-tab-pill {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.rxw-tab-desc {
+  font-size: 0.72rem;
+  opacity: 0.78;
+  line-height: 1.2;
+}
+
+/* Cleanly hide non-active workspace sections while keeping all DOM nodes alive */
+.rxw-tab-hidden {
+  display: none !important;
+}
+
+@media (max-width: 780px) {
+  .rxw-nav-shell {
+    position: static;
+  }
+  .rxw-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

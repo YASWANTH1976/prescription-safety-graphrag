@@ -338,14 +338,20 @@
       }
     });
 
+    // --- FB_DOUBLE_SUBMIT_LOCK_V1 ---
+    let fbSubmitting = false;
     document.getElementById("rxcFbForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (fbSubmitting) return;
       const box = document.getElementById("rxcFbMsgBox");
+      const submitBtn = document.getElementById("rxcFbSubmit");
       const message = document.getElementById("rxcFbMsg").value.trim();
       const category = document.getElementById("rxcFbCat").value;
       const user_name = document.getElementById("rxcFbName").value.trim() || state.user?.name || "";
       const user_contact = state.user?.contact || "";
       if (message.length < 2) { box.className = "rxc-msg err"; box.textContent = t("errFill"); return; }
+      fbSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
       try {
         const r = await fetch("/api/community/feedback", {
           method: "POST",
@@ -357,8 +363,14 @@
         document.getElementById("rxcFbMsg").value = "";
         box.className = "rxc-msg ok";
         box.textContent = t("fbOk");
-        setTimeout(() => closeModal("rxcFbModal"), 1100);
+        setTimeout(() => {
+          closeModal("rxcFbModal");
+          fbSubmitting = false;
+          if (submitBtn) submitBtn.disabled = false;
+        }, 1100);
       } catch (err) {
+        fbSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
         box.className = "rxc-msg err";
         box.textContent = String(err?.message || err);
       }

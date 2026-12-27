@@ -1783,20 +1783,73 @@ function getSelectedProfileValues(inputName) {
 }
 
 // ---------------- VOICE-ASSISTED HEALTH PROFILE ----------------
+// --- PROFILE_VOICE_STOP_FIX_V1 ---
+let _profileStopBtn = null;
+function ensureProfileStopBtn() {
+  if (_profileStopBtn) return _profileStopBtn;
+  const btn = document.createElement("button");
+  btn.id = "stopProfileAudioBtn";
+  btn.type = "button";
+  btn.className = "btn btn-small btn-stop-hero hidden";
+  btn.textContent = `⏹ ${t("stopAudioBtn")}`;
+  btn.addEventListener("click", () => {
+    stopProfileVoiceAndAudio();
+    setStatus(profileVoiceStatus, "");
+  });
+  speakProfileBtn.insertAdjacentElement("afterend", btn);
+  _profileStopBtn = btn;
+  return btn;
+}
+
+function setProfileStopVisible(show) {
+  const btn = ensureProfileStopBtn();
+  btn.textContent = `⏹ ${t("stopAudioBtn")}`;
+  btn.classList.toggle("hidden", !show);
+}
+
+function isProfileAudioActive() {
+  return (
+    Boolean(state.isRecordingProfile) ||
+    Boolean(window.speechSynthesis && window.speechSynthesis.speaking) ||
+    Boolean(stopGlobalAudioBtn && !stopGlobalAudioBtn.classList.contains("hidden"))
+  );
+}
+
+function stopProfileVoiceAndAudio() {
+  state.profileAborted = true;
+  if (state.profileRecognition) {
+    const rec = state.profileRecognition;
+    state.profileRecognition = null;
+    try { rec.onresult = null; rec.onerror = null; rec.onend = null; } catch (_) {}
+    try { rec.abort(); } catch (_) { try { rec.stop(); } catch (_) {} }
+  }
+  state.isRecordingProfile = false;
+  speakProfileLabel.textContent = t("speakProfileBtn");
+  speakProfileBtn.classList.remove("btn-recording");
+  setProfileStopVisible(false);
+  stopSpeaking();
+}
 
 hearProfileOptionsBtn.addEventListener("click", () => {
+  if (isProfileAudioActive()) {
+    stopProfileVoiceAndAudio();
+    return;
+  }
+  setProfileStopVisible(true);
   speakAudioText(t("profileOptionsSpeech"), languageSelect.value || "en");
 });
 
 speakProfileBtn.addEventListener("click", () => {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    setStatus(profileVoiceStatus, t("voiceUnsupported"), true);
+  // If already listening OR speaking health info, clicking stops immediately
+  if (isProfileAudioActive()) {
+    stopProfileVoiceAndAudio();
+    setStatus(profileVoiceStatus, "");
     return;
   }
 
-  if (state.isRecordingProfile && state.profileRecognition) {
-    state.profileRecognition.stop();
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    setStatus(profileVoiceStatus, t("voiceUnsupported"), true);
     return;
   }
 
@@ -1806,13 +1859,16 @@ speakProfileBtn.addEventListener("click", () => {
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
+  state.profileAborted = false;
   state.profileRecognition = recognition;
   state.isRecordingProfile = true;
   speakProfileLabel.textContent = t("stopProfileBtn");
   speakProfileBtn.classList.add("btn-recording");
+  setProfileStopVisible(true);
   setStatus(profileVoiceStatus, `${t("profileListening")} (${recognition.lang})`);
 
   recognition.onresult = (event) => {
+    if (state.profileAborted) return;
     const transcript = (event.results[0][0].transcript || "").trim();
     const lowered = transcript.toLowerCase();
     const matchedLabels = [];
@@ -1832,24 +1888,41 @@ speakProfileBtn.addEventListener("click", () => {
     if (matchedLabels.length) {
       const confirmMsg = `${t("profileMatchedPrefix")} ${matchedLabels.join(", ")}`;
       setStatus(profileVoiceStatus, `"${transcript}" → ${confirmMsg}`);
+      setProfileStopVisible(true);
       speakAudioText(confirmMsg, languageSelect.value || "en");
     } else {
       setStatus(profileVoiceStatus, `"${transcript}" — ${t("profileNoMatch")}`, true);
+      setProfileStopVisible(true);
       speakAudioText(t("profileNoMatch"), languageSelect.value || "en");
     }
   };
 
   recognition.onerror = (event) => {
-    setStatus(profileVoiceStatus, `(${event.error})`, true);
+    state.isRecordingProfile = false;
+    state.profileRecognition = null;
+    speakProfileLabel.textContent = t("speakProfileBtn");
+    speakProfileBtn.classList.remove("btn-recording");
+    setProfileStopVisible(false);
+    if (!state.profileAborted && event.error !== "aborted") {
+      setStatus(profileVoiceStatus, `(${event.error})`, true);
+    }
   };
 
   recognition.onend = () => {
     state.isRecordingProfile = false;
+    state.profileRecognition = null;
     speakProfileLabel.textContent = t("speakProfileBtn");
     speakProfileBtn.classList.remove("btn-recording");
+    if (!window.speechSynthesis?.speaking && stopGlobalAudioBtn?.classList.contains("hidden")) {
+      setProfileStopVisible(false);
+    }
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch (_) {
+    stopProfileVoiceAndAudio();
+  }
 });
 
 // ---------------- FILE UPLOAD & LAPTOP WEBCAM OCR ----------------
@@ -2825,8 +2898,19 @@ function stopSpeaking() {
   readAloudLabel.textContent = t("readAloudBtn");
   hearGuideBtn.disabled = false;
   hearProfileOptionsBtn.disabled = false;
+  if (state.isRecordingProfile && state.profileRecognition) {
+    state.profileAborted = true;
+    const rec = state.profileRecognition;
+    state.profileRecognition = null;
+    try { rec.abort(); } catch (_) { try { rec.stop(); } catch (_) {} }
+    state.isRecordingProfile = false;
+    speakProfileLabel.textContent = t("speakProfileBtn");
+    speakProfileBtn.classList.remove("btn-recording");
+  }
+  if (typeof setProfileStopVisible === "function") setProfileStopVisible(false);
   setAudioPlayingUi(false, true);
 }
+window.__rxStopAppAudio = stopSpeaking;
 
 function speakWithBrowserFallback(text, langCode, isResultBanner = false) {
   if (!("speechSynthesis" in window)) return;
@@ -2911,7 +2995,6 @@ async function speakAudioText(text, langCode, { isResultBanner = false } = {}) {
     readAloudLabel.textContent = t("generatingVoiceBtn");
   } else {
     hearGuideBtn.disabled = true;
-    hearProfileOptionsBtn.disabled = true;
   }
   ttsHint.classList.add("hidden");
 
