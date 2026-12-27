@@ -166,3 +166,70 @@ def attach_security_middleware(app: FastAPI) -> None:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 
         return response
+
+# --- ENCRYPTION_AND_SENTRY_V1 ---
+import base64
+import json
+from typing import Any
+
+_FERNET_INSTANCE = None
+
+
+def _get_fernet():
+    global _FERNET_INSTANCE
+    if _FERNET_INSTANCE is not None:
+        return _FERNET_INSTANCE
+    from cryptography.fernet import Fernet
+
+    raw_key = _read_env_secret("DATA_ENCRYPTION_KEY")
+    if raw_key:
+        try:
+            _FERNET_INSTANCE = Fernet(raw_key.encode("utf-8"))
+            return _FERNET_INSTANCE
+        except Exception:
+            derived = base64.urlsafe_b64encode(hashlib.sha256(raw_key.encode("utf-8")).digest())
+            _FERNET_INSTANCE = Fernet(derived)
+            return _FERNET_INSTANCE
+
+    derived = base64.urlsafe_b64encode(hashlib.sha256(b"rxsafety-enc-v1:" + _SIGNING_KEY).digest())
+    _FERNET_INSTANCE = Fernet(derived)
+    return _FERNET_INSTANCE
+
+
+def encrypt_json_payload(data: dict[str, Any]) -> str:
+    raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+    token = _get_fernet().encrypt(raw).decode("ascii")
+    return f"enc:v1:{token}"
+
+
+def decrypt_json_payload(stored: str) -> dict[str, Any]:
+    if not stored:
+        return {}
+    if stored.startswith("enc:v1:"):
+        token = stored[len("enc:v1:"):].encode("ascii")
+        raw = _get_fernet().decrypt(token)
+        data = json.loads(raw.decode("utf-8"))
+        return data if isinstance(data, dict) else {}
+    data = json.loads(stored)
+    return data if isinstance(data, dict) else {}
+
+
+def init_sentry_if_configured() -> bool:
+    """Initialize Sentry crash reporting only when SENTRY_DSN is set (PII stripped)."""
+    dsn = _read_env_secret("SENTRY_DSN")
+    if not dsn:
+        return False
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.fastapi import FastApiIntegration
+
+        sentry_sdk.init(
+            dsn=dsn,
+            integrations=[FastApiIntegration()],
+            traces_sample_rate=0.1,
+            send_default_pii=False,
+            environment="production" if os.getenv("RENDER") else "development",
+        )
+        return True
+    except Exception:
+        return False

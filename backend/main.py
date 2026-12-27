@@ -1572,3 +1572,7 @@ app.include_router(_stories_router)
 # --- SECURITY_HARDENING_V1 ---
 from backend.security import attach_security_middleware as _attach_security_middleware
 _attach_security_middleware(app)
+
+# --- SENTRY_MONITORING_V1 ---
+from backend.security import init_sentry_if_configured as _init_sentry_if_configured
+_init_sentry_if_configured()

@@ -13,3 +13,5 @@ gTTS
 pytest
 pytest-asyncio
 psycopg[binary]>=3.2,<4
+cryptography>=43.0.0
+sentry-sdk[fastapi]>=2.14.0

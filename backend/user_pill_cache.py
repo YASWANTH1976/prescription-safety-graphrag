@@ -10,8 +10,15 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 # --- OWNER_SID_LOCK_V1 ---
+# --- ENCRYPTED_DB_STORAGE_V1 ---
+import asyncio
 from fastapi import FastAPI, HTTPException, Request
-from backend.security import get_session_id as _get_session_id
+from backend.community_store import _DbCtx
+from backend.security import (
+    decrypt_json_payload as _decrypt_json_payload,
+    encrypt_json_payload as _encrypt_json_payload,
+    get_session_id as _get_session_id,
+)
 from pydantic import BaseModel, Field
 
 CACHE_DIR = Path(__file__).resolve().parent / "data" / "user_pill_cache"
@@ -438,24 +445,92 @@ def attach_user_pill_cache(
         risk = "danger" if collisions else ("safe" if enriched else "idle")
         return enriched, collisions, risk
 
-    def _read_user_cache(user_key: str) -> dict[str, Any]:
-        fp = _cache_file(user_key)
-        if not fp.exists():
-            return {"user_key": _safe_key(user_key), "display_name": None, "tablets": [], "updated_at": None}
+    def _init_pill_cache_schema(db: _DbCtx) -> None:
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_pill_cache (
+                user_key TEXT PRIMARY KEY,
+                owner_sid TEXT NOT NULL DEFAULT '',
+                payload_enc TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+            """
+        )
+
+    def _storage_backend_name() -> str:
+        with _DbCtx() as db:
+            return "postgres" if db.is_pg else "sqlite"
+
+    def _cache_exists(user_key: str) -> bool:
+        safe = _safe_key(user_key)
         try:
-            data = json.loads(fp.read_text(encoding="utf-8"))
-            if not isinstance(data, dict):
-                raise ValueError("Invalid cache payload")
-            data.setdefault("tablets", [])
-            return data
+            with _DbCtx() as db:
+                _init_pill_cache_schema(db)
+                row = db.execute("SELECT 1 FROM user_pill_cache WHERE user_key = ?", (safe,)).fetchone()
+                return row is not None
         except Exception:
-            return {"user_key": _safe_key(user_key), "display_name": None, "tablets": [], "updated_at": None}
+            return False
+
+    def _read_user_cache(user_key: str) -> dict[str, Any]:
+        safe = _safe_key(user_key)
+        empty = {"user_key": safe, "owner_sid": "", "display_name": None, "tablets": [], "updated_at": None}
+        try:
+            with _DbCtx() as db:
+                _init_pill_cache_schema(db)
+                row = db.execute(
+                    "SELECT owner_sid, payload_enc, updated_at FROM user_pill_cache WHERE user_key = ?",
+                    (safe,),
+                ).fetchone()
+                if row:
+                    data = _decrypt_json_payload(row[1])
+                    if not isinstance(data, dict):
+                        return empty
+                    data.setdefault("user_key", safe)
+                    data.setdefault("tablets", [])
+                    if row[0] and not data.get("owner_sid"):
+                        data["owner_sid"] = row[0]
+                    if row[2] and not data.get("updated_at"):
+                        data["updated_at"] = row[2]
+                    return data
+        except Exception:
+            return empty
+        return empty
 
     def _write_user_cache(user_key: str, payload: dict[str, Any]) -> None:
-        fp = _cache_file(user_key)
-        tmp = fp.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(fp)
+        safe = _safe_key(user_key)
+        owner_sid = str(payload.get("owner_sid") or "")
+        updated_at = int(payload.get("updated_at") or int(time.time()))
+        enc_blob = _encrypt_json_payload(payload)
+        with _DbCtx() as db:
+            _init_pill_cache_schema(db)
+            exists = db.execute("SELECT 1 FROM user_pill_cache WHERE user_key = ?", (safe,)).fetchone()
+            if exists:
+                db.execute(
+                    "UPDATE user_pill_cache SET owner_sid = ?, payload_enc = ?, updated_at = ? WHERE user_key = ?",
+                    (owner_sid, enc_blob, updated_at, safe),
+                )
+            else:
+                db.execute(
+                    "INSERT INTO user_pill_cache (user_key, owner_sid, payload_enc, updated_at) VALUES (?, ?, ?, ?)",
+                    (safe, owner_sid, enc_blob, updated_at),
+                )
+            db.commit()
+
+    def _delete_user_cache(user_key: str) -> None:
+        safe = _safe_key(user_key)
+        try:
+            with _DbCtx() as db:
+                _init_pill_cache_schema(db)
+                db.execute("DELETE FROM user_pill_cache WHERE user_key = ?", (safe,))
+                db.commit()
+        except Exception:
+            pass
+        fp = _cache_file(safe)
+        if fp.exists():
+            try:
+                fp.unlink()
+            except Exception:
+                pass
 
     def _assert_owner(existing: dict[str, Any], owner_sid: Optional[str]) -> None:
         stored = (existing.get("owner_sid") or "").strip()
@@ -529,7 +604,9 @@ def attach_user_pill_cache(
             "count": len(enriched),
             "collisions": collisions,
             "risk": risk,
-            "cached_on_disk": _cache_file(safe).exists(),
+            "cached_on_disk": _cache_exists(safe),
+            "encrypted_at_rest": True,
+            "storage": _storage_backend_name(),
             "compute_mode": "full-collision",
             "updated_at": updated_at,
         }
@@ -537,7 +614,7 @@ def attach_user_pill_cache(
     @app.get("/api/user-pill-cache/{user_key}")
     async def get_user_pill_cache(user_key: str, request: Request):
         safe = _safe_key(user_key)
-        raw = _read_user_cache(safe)
+        raw = await asyncio.to_thread(_read_user_cache, safe)
         _assert_owner(raw, _get_session_id(request))
         enriched, collisions, risk = _compute_collisions(raw.get("tablets") or [])
         return {
@@ -548,14 +625,17 @@ def attach_user_pill_cache(
             "count": len(enriched),
             "collisions": collisions,
             "risk": risk,
-            "cached_on_disk": _cache_file(safe).exists(),
+            "cached_on_disk": _cache_exists(safe),
+            "encrypted_at_rest": True,
+            "storage": _storage_backend_name(),
             "compute_mode": "full-collision",
             "updated_at": raw.get("updated_at"),
         }
 
     @app.post("/api/user-pill-cache/{user_key}/sync")
     async def sync_user_pill_cache(user_key: str, req: _SyncReq, request: Request):
-        return _sync_core(
+        return await asyncio.to_thread(
+            _sync_core,
             user_key=user_key,
             mode=req.mode,
             display_name=req.display_name,
@@ -570,7 +650,7 @@ def attach_user_pill_cache(
     async def remove_user_pill(user_key: str, req: _RemoveReq, request: Request):
         safe = _safe_key(user_key)
         sid = _get_session_id(request)
-        existing = _read_user_cache(safe)
+        existing = await asyncio.to_thread(_read_user_cache, safe)
         _assert_owner(existing, sid)
         target = _norm_name(req.name)
         kept = [it for it in (existing.get("tablets") or []) if _norm_name(it.get("name", "")) != target]
@@ -591,7 +671,9 @@ def attach_user_pill_cache(
             "count": len(enriched),
             "collisions": collisions,
             "risk": risk,
-            "cached_on_disk": _cache_file(safe).exists(),
+            "cached_on_disk": _cache_exists(safe),
+            "encrypted_at_rest": True,
+            "storage": _storage_backend_name(),
             "compute_mode": "full-collision",
             "updated_at": updated_at,
         }
@@ -599,11 +681,9 @@ def attach_user_pill_cache(
     @app.delete("/api/user-pill-cache/{user_key}")
     async def clear_user_pill_cache(user_key: str, request: Request):
         safe = _safe_key(user_key)
-        existing = _read_user_cache(safe)
+        existing = await asyncio.to_thread(_read_user_cache, safe)
         _assert_owner(existing, _get_session_id(request))
-        fp = _cache_file(safe)
-        if fp.exists():
-            fp.unlink()
+        await asyncio.to_thread(_delete_user_cache, safe)
         return {
             "user_key": safe,
             "mode": "user",
@@ -634,11 +714,12 @@ def attach_user_pill_cache(
         if norm_mode == "user" and detected_name and _safe_key(req.user_key).startswith("guest"):
             active_key = _safe_key(f"voice_{detected_name}_{sid[:8]}")
         if norm_mode == "user":
-            existing_chk = _read_user_cache(active_key)
+            existing_chk = await asyncio.to_thread(_read_user_cache, active_key)
             if existing_chk.get("owner_sid") and existing_chk.get("owner_sid") != sid:
                 active_key = _safe_key(f"{active_key}_{sid[:8]}")
 
-        sync_res = _sync_core(
+        sync_res = await asyncio.to_thread(
+            _sync_core,
             user_key=active_key,
             mode=norm_mode,
             display_name=effective_name,
