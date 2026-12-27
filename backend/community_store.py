@@ -148,13 +148,14 @@ def _init_schema() -> None:
                 db.execute("ALTER TABLE community_users ADD COLUMN contact_hash TEXT NOT NULL DEFAULT ''")
         db.execute("CREATE INDEX IF NOT EXISTS idx_comm_users_contact_hash ON community_users(contact_hash)")
 
-        # Auto-encrypt any legacy plain-text rows seamlessly
-        legacy_users = db.execute(
-            "SELECT id, name, contact, contact_hash FROM community_users "
-            "WHERE contact NOT LIKE 'enc:v1:%' OR name NOT LIKE 'enc:v1:%' OR contact_hash = ''"
+        # Auto-encrypt any legacy plain-text rows in Python (avoids literal '%' in psycopg SQL)
+        all_users = db.execute(
+            "SELECT id, name, contact, contact_hash FROM community_users"
         ).fetchall()
-        for row in legacy_users:
+        for row in all_users:
             uid, raw_name, raw_contact, raw_hash = row[0], row[1] or "", row[2] or "", row[3] or ""
+            if raw_name.startswith("enc:v1:") and raw_contact.startswith("enc:v1:") and raw_hash:
+                continue
             plain_contact = _norm_contact(_decrypt_text(raw_contact))
             plain_name = _decrypt_text(raw_name)
             db.execute(
@@ -162,21 +163,18 @@ def _init_schema() -> None:
                 (_encrypt_text(plain_name), _encrypt_text(plain_contact), raw_hash or _blind_index(plain_contact), uid),
             )
 
-        legacy_fb = db.execute(
-            "SELECT id, user_name, user_contact FROM community_feedback "
-            "WHERE (user_contact != '' AND user_contact NOT LIKE 'enc:v1:%') "
-            "OR (user_name != '' AND user_name NOT LIKE 'enc:v1:%')"
+        all_fb = db.execute(
+            "SELECT id, user_name, user_contact FROM community_feedback"
         ).fetchall()
-        for row in legacy_fb:
+        for row in all_fb:
             fid, raw_uname, raw_ucontact = row[0], row[1] or "", row[2] or ""
-            db.execute(
-                "UPDATE community_feedback SET user_name = ?, user_contact = ? WHERE id = ?",
-                (
-                    _encrypt_text(raw_uname) if raw_uname else "",
-                    _encrypt_text(_norm_contact(raw_ucontact)) if raw_ucontact else "",
-                    fid,
-                ),
-            )
+            new_uname = raw_uname if (not raw_uname or raw_uname.startswith("enc:v1:")) else _encrypt_text(raw_uname)
+            new_ucontact = raw_ucontact if (not raw_ucontact or raw_ucontact.startswith("enc:v1:")) else _encrypt_text(_norm_contact(raw_ucontact))
+            if new_uname != raw_uname or new_ucontact != raw_ucontact:
+                db.execute(
+                    "UPDATE community_feedback SET user_name = ?, user_contact = ? WHERE id = ?",
+                    (new_uname, new_ucontact, fid),
+                )
         db.commit()
     _SCHEMA_READY_TARGET = target
 
