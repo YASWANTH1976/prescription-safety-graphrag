@@ -15,7 +15,11 @@ from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 
+# --- COMMUNITY_PII_ENC_V1 ---
+from backend.security import blind_index as _blind_index, decrypt_text as _decrypt_text, encrypt_text as _encrypt_text
+
 community_router = APIRouter()
+_SCHEMA_READY_TARGET: str | None = None
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _DEFAULT_SQLITE = _ROOT / "backend" / "data" / "community.db"
@@ -97,6 +101,11 @@ class _DbCtx:
 
 
 def _init_schema() -> None:
+    global _SCHEMA_READY_TARGET
+    target = f"pg:{_pg_url()}" if _use_pg() else f"sqlite:{_sqlite_path()}"
+    if _SCHEMA_READY_TARGET == target:
+        return
+
     with _DbCtx() as db:
         id_col = "SERIAL PRIMARY KEY" if db.is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
         db.execute(
@@ -105,6 +114,7 @@ def _init_schema() -> None:
                 id {id_col},
                 name TEXT NOT NULL,
                 contact TEXT NOT NULL UNIQUE,
+                contact_hash TEXT NOT NULL DEFAULT '',
                 role TEXT NOT NULL DEFAULT 'patient',
                 language TEXT NOT NULL DEFAULT 'en',
                 city TEXT NOT NULL DEFAULT '',
@@ -129,7 +139,46 @@ def _init_schema() -> None:
             )
             """
         )
+        # Ensure contact_hash column exists on upgraded databases
+        if db.is_pg:
+            db.execute("ALTER TABLE community_users ADD COLUMN IF NOT EXISTS contact_hash TEXT NOT NULL DEFAULT ''")
+        else:
+            cols = {r[1] for r in db.execute("PRAGMA table_info(community_users)").fetchall()}
+            if "contact_hash" not in cols:
+                db.execute("ALTER TABLE community_users ADD COLUMN contact_hash TEXT NOT NULL DEFAULT ''")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_comm_users_contact_hash ON community_users(contact_hash)")
+
+        # Auto-encrypt any legacy plain-text rows seamlessly
+        legacy_users = db.execute(
+            "SELECT id, name, contact, contact_hash FROM community_users "
+            "WHERE contact NOT LIKE 'enc:v1:%' OR name NOT LIKE 'enc:v1:%' OR contact_hash = ''"
+        ).fetchall()
+        for row in legacy_users:
+            uid, raw_name, raw_contact, raw_hash = row[0], row[1] or "", row[2] or "", row[3] or ""
+            plain_contact = _norm_contact(_decrypt_text(raw_contact))
+            plain_name = _decrypt_text(raw_name)
+            db.execute(
+                "UPDATE community_users SET name = ?, contact = ?, contact_hash = ? WHERE id = ?",
+                (_encrypt_text(plain_name), _encrypt_text(plain_contact), raw_hash or _blind_index(plain_contact), uid),
+            )
+
+        legacy_fb = db.execute(
+            "SELECT id, user_name, user_contact FROM community_feedback "
+            "WHERE (user_contact != '' AND user_contact NOT LIKE 'enc:v1:%') "
+            "OR (user_name != '' AND user_name NOT LIKE 'enc:v1:%')"
+        ).fetchall()
+        for row in legacy_fb:
+            fid, raw_uname, raw_ucontact = row[0], row[1] or "", row[2] or ""
+            db.execute(
+                "UPDATE community_feedback SET user_name = ?, user_contact = ? WHERE id = ?",
+                (
+                    _encrypt_text(raw_uname) if raw_uname else "",
+                    _encrypt_text(_norm_contact(raw_ucontact)) if raw_ucontact else "",
+                    fid,
+                ),
+            )
         db.commit()
+    _SCHEMA_READY_TARGET = target
 
 
 def _norm_contact(raw: str) -> str:
@@ -195,29 +244,36 @@ def register_user(req: RegisterReq):
     city = req.city.strip()[:80]
     now = _utc_now()
 
+    contact_hash = _blind_index(contact)
+    enc_name = _encrypt_text(name)
+    enc_contact = _encrypt_text(contact)
+
     with _DbCtx() as db:
-        cur = db.execute("SELECT id, name, role, language FROM community_users WHERE contact = ?", (contact,))
+        cur = db.execute(
+            "SELECT id, name, role, language FROM community_users WHERE contact_hash = ? OR contact = ?",
+            (contact_hash, contact),
+        )
         existing = cur.fetchone()
         if existing:
             uid = existing[0]
             db.execute(
-                "UPDATE community_users SET name = ?, role = ?, language = ?, city = ?, last_seen_at = ? WHERE id = ?",
-                (name, role, lang, city, now, uid),
+                "UPDATE community_users SET name = ?, contact = ?, contact_hash = ?, role = ?, language = ?, city = ?, last_seen_at = ? WHERE id = ?",
+                (enc_name, enc_contact, contact_hash, role, lang, city, now, uid),
             )
             is_new = False
         else:
             if db.is_pg:
                 c2 = db.execute(
-                    "INSERT INTO community_users (name, contact, role, language, city, consent, created_at, last_seen_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
-                    (name, contact, role, lang, city, 1, now, now),
+                    "INSERT INTO community_users (name, contact, contact_hash, role, language, city, consent, created_at, last_seen_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                    (enc_name, enc_contact, contact_hash, role, lang, city, 1, now, now),
                 )
                 uid = c2.fetchone()[0]
             else:
                 c2 = db.execute(
-                    "INSERT INTO community_users (name, contact, role, language, city, consent, created_at, last_seen_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (name, contact, role, lang, city, 1, now, now),
+                    "INSERT INTO community_users (name, contact, contact_hash, role, language, city, consent, created_at, last_seen_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (enc_name, enc_contact, contact_hash, role, lang, city, 1, now, now),
                 )
                 uid = c2.lastrowid
             is_new = True
@@ -245,19 +301,24 @@ def submit_feedback(req: FeedbackReq):
     cat = req.category.strip().lower() if req.category.strip().lower() in {"general", "bug", "medicine", "feature", "praise"} else "general"
     now = _utc_now()
 
+    fb_contact_norm = _norm_contact(req.user_contact) if req.user_contact.strip() else ""
+    fb_name_clean = req.user_name.strip()[:120]
+    enc_fb_contact = _encrypt_text(fb_contact_norm) if fb_contact_norm else ""
+    enc_fb_name = _encrypt_text(fb_name_clean) if fb_name_clean else ""
+
     with _DbCtx() as db:
         if db.is_pg:
             c = db.execute(
                 "INSERT INTO community_feedback (user_contact, user_name, language, rating, category, message, page_context, created_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
-                (_norm_contact(req.user_contact), req.user_name.strip()[:120], lang, int(req.rating), cat, msg, req.page_context.strip()[:80], now),
+                (enc_fb_contact, enc_fb_name, lang, int(req.rating), cat, msg, req.page_context.strip()[:80], now),
             )
             fid = c.fetchone()[0]
         else:
             c = db.execute(
                 "INSERT INTO community_feedback (user_contact, user_name, language, rating, category, message, page_context, created_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (_norm_contact(req.user_contact), req.user_name.strip()[:120], lang, int(req.rating), cat, msg, req.page_context.strip()[:80], now),
+                (enc_fb_contact, enc_fb_name, lang, int(req.rating), cat, msg, req.page_context.strip()[:80], now),
             )
             fid = c.lastrowid
         db.commit()
@@ -296,7 +357,7 @@ def admin_overview(x_admin_key: str | None = Header(default=None)):
         fb_by_lang = {r[0]: int(r[1]) for r in db.execute("SELECT language, COUNT(*) FROM community_feedback GROUP BY language").fetchall()}
         users = [
             {
-                "id": r[0], "name": r[1], "contact": r[2], "role": r[3],
+                "id": r[0], "name": _decrypt_text(r[1]), "contact": _decrypt_text(r[2]), "role": r[3],
                 "language": r[4], "city": r[5], "created_at": r[6], "last_seen_at": r[7],
             }
             for r in db.execute(
@@ -306,7 +367,7 @@ def admin_overview(x_admin_key: str | None = Header(default=None)):
         ]
         feedback = [
             {
-                "id": r[0], "user_name": r[1], "user_contact": r[2], "language": r[3],
+                "id": r[0], "user_name": _decrypt_text(r[1]), "user_contact": _decrypt_text(r[2]), "language": r[3],
                 "rating": r[4], "category": r[5], "message": r[6], "created_at": r[7],
             }
             for r in db.execute(
@@ -350,7 +411,8 @@ def admin_export_csv(kind: str, x_admin_key: str | None = Header(default=None)):
         else:
             raise HTTPException(status_code=404, detail="Unknown export type.")
         for r in rows:
-            writer.writerow([_csv_cell(x) for x in r])
+            dec = [r[0], _decrypt_text(r[1]), _decrypt_text(r[2]), *r[3:]]
+            writer.writerow([_csv_cell(x) for x in dec])
 
     payload = ("\ufeff" + buf.getvalue()).encode("utf-8")
     return Response(

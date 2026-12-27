@@ -233,3 +233,29 @@ def init_sentry_if_configured() -> bool:
         return True
     except Exception:
         return False
+
+# --- PII_STRING_CRYPTO_V1 ---
+def encrypt_text(value: str) -> str:
+    s = (value or "").strip()
+    if not s or s.startswith("enc:v1:"):
+        return s
+    token = _get_fernet().encrypt(s.encode("utf-8")).decode("ascii")
+    return f"enc:v1:{token}"
+
+
+def decrypt_text(stored: str) -> str:
+    s = stored or ""
+    if not s or not s.startswith("enc:v1:"):
+        return s
+    try:
+        token = s[len("enc:v1:"):].encode("ascii")
+        return _get_fernet().decrypt(token).decode("utf-8")
+    except Exception:
+        return "[encrypted]"
+
+
+def blind_index(value: str) -> str:
+    s = (value or "").strip().lower()
+    if not s:
+        return ""
+    return hmac.new(_SIGNING_KEY, f"bidx:v1:{s}".encode("utf-8"), hashlib.sha256).hexdigest()
