@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
-from fastapi import APIRouter, Query
+# --- STORY_OWNER_SID_V1 ---
+from fastapi import APIRouter, HTTPException, Query, Request
+from backend.security import get_session_id as _get_session_id
 from pydantic import BaseModel, Field
 
 from backend.community_store import _DbCtx
@@ -35,10 +37,15 @@ def _init_stories_schema() -> None:
                 feedback_note TEXT NOT NULL DEFAULT '',
                 rating INTEGER NOT NULL DEFAULT 5,
                 is_public INTEGER NOT NULL DEFAULT 0,
+                owner_sid TEXT NOT NULL DEFAULT '',
                 updated_at TEXT NOT NULL
             )
             """
         )
+        try:
+            db.execute("SELECT owner_sid FROM community_public_stories LIMIT 1")
+        except Exception:
+            db.execute("ALTER TABLE community_public_stories ADD COLUMN owner_sid TEXT NOT NULL DEFAULT ''")
         db.commit()
 
 
@@ -55,8 +62,9 @@ class PublicStoryReq(BaseModel):
 
 
 @stories_router.post("/api/community/public-optin")
-def upsert_public_story(req: PublicStoryReq):
+def upsert_public_story(req: PublicStoryReq, request: Request):
     _init_stories_schema()
+    sid = _get_session_id(request)
     ihash = _hash_identity(req.identity_key)
     dname = req.display_name.strip()[:80]
     city = req.city.strip()[:80]
@@ -70,26 +78,29 @@ def upsert_public_story(req: PublicStoryReq):
     now = _utc_now()
 
     with _DbCtx() as db:
-        cur = db.execute("SELECT id FROM community_public_stories WHERE identity_hash = ?", (ihash,))
+        cur = db.execute("SELECT id, owner_sid FROM community_public_stories WHERE identity_hash = ?", (ihash,))
         row = cur.fetchone()
         if row:
+            existing_owner = (row[1] or "").strip()
+            if existing_owner and existing_owner != sid:
+                raise HTTPException(status_code=403, detail="Cannot edit another user's community story.")
             db.execute(
                 """
                 UPDATE community_public_stories
                 SET display_name = ?, city = ?, role = ?, language = ?,
-                    daily_routine = ?, feedback_note = ?, rating = ?, is_public = ?, updated_at = ?
+                    daily_routine = ?, feedback_note = ?, rating = ?, is_public = ?, owner_sid = ?, updated_at = ?
                 WHERE id = ?
                 """,
-                (dname, city, role, lang, routine, note, int(req.rating), is_pub, now, row[0]),
+                (dname, city, role, lang, routine, note, int(req.rating), is_pub, existing_owner or sid, now, row[0]),
             )
         else:
             db.execute(
                 """
                 INSERT INTO community_public_stories
-                    (identity_hash, display_name, city, role, language, daily_routine, feedback_note, rating, is_public, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (identity_hash, display_name, city, role, language, daily_routine, feedback_note, rating, is_public, owner_sid, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (ihash, dname, city, role, lang, routine, note, int(req.rating), is_pub, now),
+                (ihash, dname, city, role, lang, routine, note, int(req.rating), is_pub, sid, now),
             )
         db.commit()
 

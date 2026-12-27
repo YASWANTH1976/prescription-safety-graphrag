@@ -4,7 +4,8 @@
 
   const origFetch = window.fetch.bind(window);
   const LS_PID = "rx_safety_last_patient_id_v1";
-  const LS_QUICK_PIN = "rx_quick_pin_v1";
+  // --- NO_PLAINTEXT_PIN_V1 --- Never store raw PINs in localStorage
+  try { localStorage.removeItem("rx_quick_pin_v1"); } catch (_) {}
   const LS_COMM_USER = "rx_comm_user";
 
   const COPY = {
@@ -397,32 +398,17 @@
           <input id="rxsQuickPinInput" class="rxs-pin-input" type="password" inputmode="numeric" maxlength="6" autocomplete="off" />
           <button id="rxsQuickUnlockBtn" type="button" class="rxs-pin-unlock-btn"></button>
         </div>
-        <label class="rxs-pin-remember">
-          <input id="rxsRememberPinCb" type="checkbox" />
-          <span id="rxsRememberPinLbl"></span>
-        </label>
       `;
       loggedOut.prepend(box);
 
-      const savedPin = (localStorage.getItem(LS_QUICK_PIN) || "").trim();
       const qPin = document.getElementById("rxsQuickPinInput");
-      const remCb = document.getElementById("rxsRememberPinCb");
-      if (savedPin) {
-        qPin.value = savedPin;
-        remCb.checked = true;
-      }
-
       document.getElementById("rxsQuickUnlockBtn").addEventListener("click", () => {
         const pin = (qPin.value || "").trim();
         const curPid = (localStorage.getItem(LS_PID) || "").trim();
         if (!curPid || !pin) return;
-        if (remCb.checked) {
-          try { localStorage.setItem(LS_QUICK_PIN, pin); } catch (_) {}
-        } else {
-          try { localStorage.removeItem(LS_QUICK_PIN); } catch (_) {}
-        }
         pidInput.value = curPid;
         pinInput.value = pin;
+        qPin.value = "";
         loadBtn.click();
       });
 
@@ -442,7 +428,6 @@
     document.getElementById("rxsSwitchIdBtn").textContent = t("switchId");
     document.getElementById("rxsQuickPinInput").placeholder = t("pinPh");
     document.getElementById("rxsQuickUnlockBtn").textContent = t("unlockBtn");
-    document.getElementById("rxsRememberPinLbl").textContent = t("rememberPin");
 
     if (legacyRow && !legacyRow.dataset.rxsToggled) {
       legacyRow.classList.add("rxs-hide-legacy");
@@ -724,7 +709,6 @@
 
       // Patient deleted -> clean up remembered PIN
       if (url.includes("/api/patients/") && method === "DELETE" && resp.ok) {
-        try { localStorage.removeItem(LS_QUICK_PIN); } catch (_) {}
         setTimeout(enhancePinOnlyUnlock, 150);
       }
 

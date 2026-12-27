@@ -9,7 +9,9 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from fastapi import FastAPI
+# --- OWNER_SID_LOCK_V1 ---
+from fastapi import FastAPI, HTTPException, Request
+from backend.security import get_session_id as _get_session_id
 from pydantic import BaseModel, Field
 
 CACHE_DIR = Path(__file__).resolve().parent / "data" / "user_pill_cache"
@@ -455,6 +457,11 @@ def attach_user_pill_cache(
         tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(fp)
 
+    def _assert_owner(existing: dict[str, Any], owner_sid: Optional[str]) -> None:
+        stored = (existing.get("owner_sid") or "").strip()
+        if stored and owner_sid and stored != owner_sid:
+            raise HTTPException(status_code=403, detail="Access denied to another session's tablet cache.")
+
     def _sync_core(
         user_key: str,
         mode: str,
@@ -463,6 +470,7 @@ def attach_user_pill_cache(
         text: Optional[str],
         reset: bool,
         source: str,
+        owner_sid: Optional[str] = None,
     ) -> dict[str, Any]:
         safe = _safe_key(user_key)
         norm_mode = "student" if (mode or "").strip().lower() == "student" else "user"
@@ -485,6 +493,7 @@ def attach_user_pill_cache(
             }
 
         existing = _read_user_cache(safe)
+        _assert_owner(existing, owner_sid)
         merged: list[dict[str, Any]] = [] if reset else list(existing.get("tablets") or [])
         seen = {_norm_name(it.get("name", "")) for it in merged}
         newly_added: list[str] = []
@@ -500,9 +509,11 @@ def attach_user_pill_cache(
         final_name = (display_name or existing.get("display_name") or "").strip() or None
         updated_at = int(time.time())
 
+        final_owner = existing.get("owner_sid") or owner_sid or ""
         if merged or reset or final_name:
             _write_user_cache(safe, {
                 "user_key": safe,
+                "owner_sid": final_owner,
                 "display_name": final_name,
                 "tablets": merged,
                 "updated_at": updated_at,
@@ -524,9 +535,10 @@ def attach_user_pill_cache(
         }
 
     @app.get("/api/user-pill-cache/{user_key}")
-    async def get_user_pill_cache(user_key: str):
+    async def get_user_pill_cache(user_key: str, request: Request):
         safe = _safe_key(user_key)
         raw = _read_user_cache(safe)
+        _assert_owner(raw, _get_session_id(request))
         enriched, collisions, risk = _compute_collisions(raw.get("tablets") or [])
         return {
             "user_key": safe,
@@ -542,7 +554,7 @@ def attach_user_pill_cache(
         }
 
     @app.post("/api/user-pill-cache/{user_key}/sync")
-    async def sync_user_pill_cache(user_key: str, req: _SyncReq):
+    async def sync_user_pill_cache(user_key: str, req: _SyncReq, request: Request):
         return _sync_core(
             user_key=user_key,
             mode=req.mode,
@@ -551,17 +563,21 @@ def attach_user_pill_cache(
             text=req.text,
             reset=req.reset,
             source=req.source,
+            owner_sid=_get_session_id(request),
         )
 
     @app.post("/api/user-pill-cache/{user_key}/remove")
-    async def remove_user_pill(user_key: str, req: _RemoveReq):
+    async def remove_user_pill(user_key: str, req: _RemoveReq, request: Request):
         safe = _safe_key(user_key)
+        sid = _get_session_id(request)
         existing = _read_user_cache(safe)
+        _assert_owner(existing, sid)
         target = _norm_name(req.name)
         kept = [it for it in (existing.get("tablets") or []) if _norm_name(it.get("name", "")) != target]
         updated_at = int(time.time())
         _write_user_cache(safe, {
             "user_key": safe,
+            "owner_sid": existing.get("owner_sid") or sid,
             "display_name": existing.get("display_name"),
             "tablets": kept,
             "updated_at": updated_at,
@@ -581,8 +597,10 @@ def attach_user_pill_cache(
         }
 
     @app.delete("/api/user-pill-cache/{user_key}")
-    async def clear_user_pill_cache(user_key: str):
+    async def clear_user_pill_cache(user_key: str, request: Request):
         safe = _safe_key(user_key)
+        existing = _read_user_cache(safe)
+        _assert_owner(existing, _get_session_id(request))
         fp = _cache_file(safe)
         if fp.exists():
             fp.unlink()
@@ -598,7 +616,8 @@ def attach_user_pill_cache(
         }
 
     @app.post("/api/hub/voice-turn")
-    async def hub_voice_turn(req: _VoiceTurnReq):
+    async def hub_voice_turn(req: _VoiceTurnReq, request: Request):
+        sid = _get_session_id(request)
         """Low-latency unified voice/prompt turn: personalizes name, updates 3D hologram, and replies in 1 round-trip."""
         t0 = time.perf_counter()
         lang = req.language if req.language in _HUB_REPLY else "en"
@@ -610,10 +629,14 @@ def attach_user_pill_cache(
         detected_name = _extract_person_name(q_raw) if norm_mode == "user" else None
         effective_name = detected_name or (req.display_name if norm_mode == "user" else None)
 
-        # If voice introduced a brand-new personal name on a guest key, upgrade to a personal cache key
+        # Scope voice personal keys safely per session so two different users named 'Ravi' never collide
         active_key = req.user_key
         if norm_mode == "user" and detected_name and _safe_key(req.user_key).startswith("guest"):
-            active_key = _safe_key(f"voice_{detected_name}")
+            active_key = _safe_key(f"voice_{detected_name}_{sid[:8]}")
+        if norm_mode == "user":
+            existing_chk = _read_user_cache(active_key)
+            if existing_chk.get("owner_sid") and existing_chk.get("owner_sid") != sid:
+                active_key = _safe_key(f"{active_key}_{sid[:8]}")
 
         sync_res = _sync_core(
             user_key=active_key,
@@ -623,6 +646,7 @@ def attach_user_pill_cache(
             text=q_raw,
             reset=(norm_mode == "student") or req.reset,
             source="voice-turn",
+            owner_sid=sid,
         )
 
         mentioned = sync_res.get("newly_added") or []

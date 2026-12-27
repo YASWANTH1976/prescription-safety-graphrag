@@ -80,12 +80,14 @@ app = FastAPI(
 
 app.include_router(patient_router)
 
+from backend.security import get_allowed_origins as _get_allowed_origins, get_real_client_ip as _get_real_client_ip
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_get_allowed_origins(),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Admin-Key", "X-Requested-With"],
 )
 
 if FRONTEND_DIR.exists():
@@ -100,7 +102,7 @@ async def production_guard_middleware(request: Request, call_next):
     path = request.url.path
 
     if path.startswith("/api/") and path != "/api/metrics":
-        client_ip = request.client.host if request.client else "unknown"
+        client_ip = _get_real_client_ip(request)
         is_heavy = path in HEAVY_AI_PATHS
         limiter = heavy_ai_limiter if is_heavy else general_limiter
         bucket_key = f"{'heavy' if is_heavy else 'std'}:{client_ip}"
@@ -1566,3 +1568,7 @@ from backend.pwa_routes import attach_pwa_routes as _attach_pwa_routes
 _attach_pwa_routes(app)
 from backend.community_stories import stories_router as _stories_router
 app.include_router(_stories_router)
+
+# --- SECURITY_HARDENING_V1 ---
+from backend.security import attach_security_middleware as _attach_security_middleware
+_attach_security_middleware(app)

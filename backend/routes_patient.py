@@ -15,7 +15,10 @@ from backend.core.resilience import SlidingWindowRateLimiter
 router = APIRouter(prefix="/api/patients", tags=["Patient Medication Tracker"])
 
 # Protect PIN login against brute-force guessing (20 attempts per 5 minutes per IP)
+# --- PIN_ID_LIMITER_V1 ---
+from backend.security import get_real_client_ip as _get_real_client_ip
 _pin_limiter = SlidingWindowRateLimiter(max_requests=20, window_seconds=300.0)
+_pin_id_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=300.0)
 
 
 class PatientMedInput(BaseModel):
@@ -51,14 +54,22 @@ class DeletePatientRequest(BaseModel):
     pin: str = Field(..., min_length=4, max_length=6)
 
 
-def _check_pin_rate_limit(request: Request) -> None:
-    client_ip = request.client.host if request.client else "unknown"
+def _check_pin_rate_limit(request: Request, patient_id: str | None = None) -> None:
+    client_ip = _get_real_client_ip(request)
     allowed, _, retry_after = _pin_limiter.check(f"pin:{client_ip}")
     if not allowed:
         raise HTTPException(
             status_code=429,
             detail=f"Too many PIN attempts. Please wait {retry_after} seconds and try again.",
         )
+    if patient_id:
+        pid_key = patient_id.strip().upper()
+        ok_id, _, retry_id = _pin_id_limiter.check(f"pid:{pid_key}")
+        if not ok_id:
+            raise HTTPException(
+                status_code=429,
+                detail=f"This Patient ID is temporarily locked after too many PIN tries. Wait {retry_id} seconds.",
+            )
 
 
 @router.post("")
@@ -86,7 +97,7 @@ async def create_patient(payload: CreatePatientRequest):
 
 @router.post("/login")
 async def login_patient(payload: LoginPatientRequest, request: Request):
-    _check_pin_rate_limit(request)
+    _check_pin_rate_limit(request, payload.patient_id)
     try:
         profile = await asyncio.to_thread(
             load_patient_profile,
@@ -106,7 +117,7 @@ async def login_patient(payload: LoginPatientRequest, request: Request):
 
 @router.put("/{patient_id}/sync")
 async def sync_patient(patient_id: str, payload: SyncPatientRequest, request: Request):
-    _check_pin_rate_limit(request)
+    _check_pin_rate_limit(request, patient_id)
     try:
         profile = await asyncio.to_thread(
             sync_patient_profile,
@@ -131,7 +142,7 @@ async def sync_patient(patient_id: str, payload: SyncPatientRequest, request: Re
 
 @router.post("/{patient_id}/delete")
 async def delete_patient(patient_id: str, payload: DeletePatientRequest, request: Request):
-    _check_pin_rate_limit(request)
+    _check_pin_rate_limit(request, patient_id)
     try:
         await asyncio.to_thread(delete_patient_profile, patient_id, payload.pin)
         return {"status": "deleted", "patient_id": patient_id.strip().upper()}
